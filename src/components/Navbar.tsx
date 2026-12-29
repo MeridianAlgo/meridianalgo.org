@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { Menu, X } from 'lucide-react';
 
@@ -12,9 +12,9 @@ const NAV_LINKS = [
 
 const Navbar = () => {
   const { pathname } = useLocation();
-  const [open, setOpen] = useState(false);
-
-  useEffect(() => setOpen(false), [pathname]);
+  // The menu is open only on the page where it was opened, so navigating closes it.
+  const [openOn, setOpenOn] = useState<string | null>(null);
+  const open = openOn === pathname;
 
   return (
     <header className="sticky top-0 z-50 border-b border-ink bg-paper">
@@ -44,7 +44,7 @@ const Navbar = () => {
 
         <button
           type="button"
-          onClick={() => setOpen((v) => !v)}
+          onClick={() => setOpenOn(open ? null : pathname)}
           aria-expanded={open}
           aria-controls="mobile-nav"
           className="-mr-2 inline-flex h-11 w-11 items-center justify-center md:hidden"
