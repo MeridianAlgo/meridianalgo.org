@@ -7,7 +7,7 @@ const PROJECTS = [
     url: 'https://github.com/MeridianAlgo/meridianalgo.org',
     description: 'The source code for this website — React, TypeScript, Tailwind.',
     language: 'TypeScript',
-    license: '—',
+    license: 'MIT',
     category: 'Documentation'
   },
   {
@@ -31,7 +31,7 @@ const PROJECTS = [
     url: 'https://github.com/MeridianAlgo/Learn-Quant',
     description: 'The utilities behind our programs, commented line by line so beginners can follow them.',
     language: 'Python',
-    license: '—',
+    license: 'MIT',
     category: 'Libraries'
   },
   {
@@ -39,21 +39,13 @@ const PROJECTS = [
     url: 'https://github.com/MeridianAlgo/AraAI',
     description: 'Stock volatility prediction, market trend forecasting, and portfolio optimization.',
     language: 'Python',
-    license: 'Custom',
+    license: 'MIT',
     category: 'Machine Learning'
   },
   {
     name: 'FinAI',
     url: 'https://github.com/MeridianAlgo/FinAI',
     description: 'Our in-house LLM research, aimed at finance-based chat and financial requests.',
-    language: 'Python',
-    license: '—',
-    category: 'Machine Learning'
-  },
-  {
-    name: 'Midnight.AI',
-    url: 'https://github.com/MeridianAlgo/Midnight.AI',
-    description: 'Multi-objective trading engine with a pretrained model, Alpaca paper trading, and a backtester.',
     language: 'Python',
     license: 'MIT',
     category: 'Machine Learning'
@@ -71,7 +63,7 @@ const PROJECTS = [
     url: 'https://github.com/MeridianAlgo/Cryptvault',
     description: 'Cryptocurrency analysis with ML predictions, 50+ pattern recognition, and terminal charting.',
     language: 'Python',
-    license: 'BSD 3-Clause',
+    license: 'MIT',
     category: 'Analysis Tools'
   },
   {
@@ -95,7 +87,7 @@ const PROJECTS = [
     url: 'https://github.com/MeridianAlgo/No-Ticker-Left-Behind',
     description: 'Every ticker for every world stock, refreshed regularly and exported in common formats.',
     language: 'Python',
-    license: '—',
+    license: 'MIT',
     category: 'Data'
   },
   {
@@ -119,7 +111,7 @@ const PROJECTS = [
     url: 'https://github.com/MeridianAlgo/UniGroth',
     description: 'A Rust implementation of the Groth16 zkSNARK — faster, safer, more adaptable.',
     language: 'Rust',
-    license: '—',
+    license: 'MIT / Apache 2.0',
     category: 'Infrastructure'
   },
   {
@@ -149,7 +141,7 @@ const OpenSource = () => {
         <p className="lbl"></p>
         <h1 className="display-1 mt-3 max-w-[18ch]">Read it, run it, take it.</h1>
         <p className="lede mt-6">
-          Sixteen repositories: the models behind our tools, the research we
+          Fifteen repositories: the models behind our tools, the research we
           publish, and this website. Most are MIT licensed, so you can copy them
           into your own work without asking.
         </p>
