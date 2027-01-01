@@ -664,7 +664,7 @@ const ToolsPage: React.FC = () => {
         <div className="space-y-14">
           <section id="budget-cash-flow" className="row scroll-mt-6">
             <h2>Budgeting</h2>
-            <div>
+            <div className="grid items-start gap-x-12 md:grid-cols-2 2xl:grid-cols-3">
               <CollapsibleTool
                 title="50/30/20 budget"
                 description="Half on needs, 30% on wants, 20% saved. Change the split if yours is different."
@@ -830,7 +830,7 @@ const ToolsPage: React.FC = () => {
 
           <section id="saving-investing" className="row scroll-mt-6">
             <h2>Saving and investing</h2>
-            <div>
+            <div className="grid items-start gap-x-12 md:grid-cols-2 2xl:grid-cols-3">
               <CollapsibleTool
                 title="Compound interest"
                 description="A starting amount plus a monthly deposit, compounded monthly."
@@ -963,7 +963,7 @@ const ToolsPage: React.FC = () => {
 
           <section id="debt-loans" className="row scroll-mt-6">
             <h2>Debt and loans</h2>
-            <div>
+            <div className="grid items-start gap-x-12 md:grid-cols-2 2xl:grid-cols-3">
               <CollapsibleTool
                 title="Debt payoff"
                 description="How long it takes, and what paying extra each month does."
@@ -1112,7 +1112,7 @@ const ToolsPage: React.FC = () => {
 
           <section id="income-benefits" className="row scroll-mt-6">
             <h2>Paychecks</h2>
-            <div>
+            <div className="grid items-start gap-x-12 md:grid-cols-2 2xl:grid-cols-3">
               <CollapsibleTool
                 title="Take-home pay"
                 description="Federal, state, FICA at 7.65%, and your 401(k)."
@@ -1189,7 +1189,7 @@ const ToolsPage: React.FC = () => {
 
           <section id="advanced-planning" className="row scroll-mt-6">
             <h2>Longer-term</h2>
-            <div>
+            <div className="grid items-start gap-x-12 md:grid-cols-2 2xl:grid-cols-3">
               <CollapsibleTool
                 title="FIRE number"
                 description="Financial independence, retire early: 25 times what you spend in a year."
@@ -1287,7 +1287,7 @@ const ToolsPage: React.FC = () => {
 
           <section id="more-calculators" className="row scroll-mt-6">
             <h2>Taxes, college and the rest</h2>
-            <div>
+            <div className="grid items-start gap-x-12 md:grid-cols-2 2xl:grid-cols-3">
               <CollapsibleTool
                 title="Credit card payoff"
                 description="Months left and the interest, if you stop adding to the card."
@@ -1449,7 +1449,7 @@ const ToolsPage: React.FC = () => {
           </section>
           <section id="everyday-tools" className="row scroll-mt-6">
             <h2>Everyday</h2>
-            <div>
+            <div className="grid items-start gap-x-12 md:grid-cols-2 2xl:grid-cols-3">
 
               <CollapsibleTool
                 title="Net worth"
@@ -1648,7 +1648,7 @@ const ToolsPage: React.FC = () => {
 
           <section id="investment-analysis" className="row scroll-mt-6">
             <h2>Checking an investment</h2>
-            <div>
+            <div className="grid items-start gap-x-12 md:grid-cols-2 2xl:grid-cols-3">
 
               <CollapsibleTool
                 title="Dividend income"
@@ -1884,7 +1884,7 @@ const ToolsPage: React.FC = () => {
 
           <section id="business-salary" className="row scroll-mt-6">
             <h2>Work and business</h2>
-            <div>
+            <div className="grid items-start gap-x-12 md:grid-cols-2 2xl:grid-cols-3">
 
               <CollapsibleTool
                 title="Salary converter"

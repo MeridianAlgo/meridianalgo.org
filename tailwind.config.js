@@ -15,7 +15,6 @@ export default {
         sans: ['"Libre Franklin"', '"Franklin Gothic Medium"', 'Arial', 'sans-serif'],
       },
       maxWidth: {
-        page: '64rem',
         text: '38rem',
       },
     },

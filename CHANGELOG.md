@@ -4,6 +4,17 @@ All notable changes to meridianalgo.org are documented here.
 
 ---
 
+## [v6.1.0] - 2027-01-01
+
+### Changed
+- Pages use the full width of the window. Calculators, repositories and newsletter issues
+  sit in columns on wider screens
+- The name is at the left edge of the header and the links are at the right
+- Full footer, with links to popular calculators, pages, GitHub, LinkedIn and legal
+- Shorter note under the savings sentence on the home page
+
+---
+
 ## [v6.0.0] - 2027-01-01
 
 Redesign. The ledger-paper look is gone. Plain white pages, plainer writing.

@@ -13,7 +13,7 @@
   }
 
   h1 {
-    @apply text-[1.875rem] font-bold leading-[1.18] sm:text-[2.5rem];
+    @apply text-[1.875rem] font-bold leading-[1.15] sm:text-[2.5rem] lg:text-[3.25rem];
     letter-spacing: -0.02em;
   }
 
@@ -33,14 +33,14 @@
 }
 
 @layer components {
-  /* Page column */
+  /* Full width of the window, with a margin */
   .page {
-    @apply mx-auto w-full max-w-page px-5 sm:px-8;
+    @apply w-full px-5 sm:px-8 lg:px-12;
   }
 
   /* Heading in the left margin, content beside it. Stacks on small screens. */
   .row {
-    @apply grid gap-x-10 gap-y-3 lg:grid-cols-[13rem_minmax(0,1fr)];
+    @apply grid gap-x-10 gap-y-3 lg:grid-cols-[13rem_minmax(0,1fr)] xl:grid-cols-[18rem_minmax(0,1fr)];
   }
 
   .link {

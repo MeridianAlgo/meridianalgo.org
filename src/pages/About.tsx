@@ -9,7 +9,7 @@ const About = () => {
   return (
     <div className="page pb-16 pt-10 sm:pt-14">
       <h1>About us</h1>
-      <div className="mt-5 max-w-text space-y-5">
+      <div className="mt-8 max-w-[84rem] gap-x-16 text-[1.125rem] lg:columns-2 [&>p]:mb-5 [&>p]:break-inside-avoid">
         <p>
           Nobody sat us down and explained compound interest, or what an APR really
           costs, or why you should take a 401(k) match if you're offered one. So we

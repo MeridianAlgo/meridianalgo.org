@@ -88,7 +88,7 @@ const OpenSource = () => {
         {GROUPS.map((group) => (
           <section key={group.title} className="row">
             <h2>{group.title}</h2>
-            <ul className="max-w-text space-y-4">
+            <ul className="grid gap-x-12 gap-y-6 md:grid-cols-2 2xl:grid-cols-3">
               {group.repos.map((repo) => (
                 <li key={repo.name}>
                   <a

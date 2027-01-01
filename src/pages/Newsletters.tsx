@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { fetchIssues, formatDate, issueName, parseDate, type Issue } from '../newsletters';
 
-const ITEMS_PER_PAGE = 10;
+const ITEMS_PER_PAGE = 12;
 
 const Newsletters = () => {
   const [newsletters, setNewsletters] = useState<Issue[]>([]);
@@ -70,7 +70,7 @@ const Newsletters = () => {
   return (
     <div className="page pb-16 pt-10 sm:pt-14">
       <h1>Newsletter</h1>
-      <div className="mt-4 max-w-text space-y-4">
+      <div className="mt-6 grid max-w-[84rem] gap-x-16 gap-y-4 lg:grid-cols-2">
         <p>
           Most of these are Smart Cents Weekly, which covers markets and personal
           finance. You'll also find some Corporate Compass, about how companies make
@@ -176,9 +176,9 @@ const Newsletters = () => {
           </>
         ) : (
           <>
-            <ul className="space-y-8">
+            <ul className="grid gap-x-16 gap-y-10 md:grid-cols-2 xl:grid-cols-3">
               {paginated.map((issue) => (
-                <li key={issue.id} className="row">
+                <li key={issue.id}>
                   <p className="text-quiet">{formatDate(issue.publishedDate)}</p>
                   <div className="max-w-text">
                     <h2 className="text-[1.0625rem]">{issue.headline ?? issueName(issue)}</h2>
