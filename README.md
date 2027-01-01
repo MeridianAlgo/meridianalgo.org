@@ -1,8 +1,6 @@
 # MeridianAlgo
 
-> Democratizing financial intelligence through transparent research and powerful open-source utilities.
-
-MeridianAlgo is a student-led nonprofit building financial literacy tools, open-source projects, and educational content for everyday people — no jargon, no gatekeeping.
+MeridianAlgo is a student-run nonprofit. This is our website: 37 free financial calculators, a newsletter archive, and some pages about us.
 
 ## Stack
 
@@ -13,7 +11,6 @@ MeridianAlgo is a student-led nonprofit building financial literacy tools, open-
 | Styling | Tailwind CSS |
 | Routing | React Router v6 |
 | Forms | Formspree |
-| Icons | Lucide React |
 
 ## Getting Started
 
@@ -40,9 +37,9 @@ src/
 ├── assets/images/        # Partner and brand logos (imported as ES modules)
 ├── components/
 │   ├── AppLayout.tsx     # Page wrapper (navbar + footer)
-│   ├── Navbar.tsx        # Fixed top nav with Learning dropdown
-│   ├── Footer.tsx        # Site-wide footer with link sections
-│   ├── Ledger.tsx        # Interactive compound-interest worksheet (home page)
+│   ├── Navbar.tsx        # Top links
+│   ├── Footer.tsx        # Footer paragraph
+│   ├── SavingsSentence.tsx  # Compound interest as an editable sentence (home page)
 │   ├── CollapsibleTool.tsx  # Accordion wrapper for the calculators
 │   ├── ErrorBoundary.tsx
 │   ├── LoadingSpinner.tsx
@@ -56,6 +53,8 @@ src/
 │   ├── Partnerships.tsx  # Partner showcase
 │   ├── ToolsPage.tsx     # 37 interactive financial calculators
 │   └── NotFound.tsx      # 404 page
+├── tools.ts              # List of every calculator
+├── newsletters.ts        # Fetches the newsletter manifest
 ├── types/calculator.ts
 ├── App.tsx               # Route definitions
 └── index.css             # Tailwind entry + shared class vocabulary
@@ -83,4 +82,4 @@ MIT — see [LICENSE](LICENSE) for details.
 
 ---
 
-**Version:** v5.1.0 &nbsp;·&nbsp; [Changelog](CHANGELOG.md) &nbsp;·&nbsp; [Website](https://meridianalgo.org)
+**Version:** v6.0.0 &nbsp;·&nbsp; [Changelog](CHANGELOG.md) &nbsp;·&nbsp; [Website](https://meridianalgo.org)

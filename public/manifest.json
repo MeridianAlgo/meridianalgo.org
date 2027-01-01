@@ -1,6 +1,6 @@
 {
   "short_name": "MeridianAlgo",
-  "name": "MeridianAlgo - Financial Literacy Platform",
+  "name": "MeridianAlgo",
   "icons": [
     {
       "src": "/meridianalgo.png",
@@ -10,9 +10,9 @@
   ],
   "start_url": "/",
   "display": "standalone",
-  "theme_color": "#eff1e9",
-  "background_color": "#eff1e9",
-  "description": "Free financial calculators, a weekly newsletter, and open source code from a student-run nonprofit.",
+  "theme_color": "#ffffff",
+  "background_color": "#ffffff",
+  "description": "Free financial calculators and a newsletter from a student-run nonprofit. No account, no ads.",
   "orientation": "portrait-primary",
   "categories": [
     "finance",

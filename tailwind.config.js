@@ -3,34 +3,20 @@ export default {
   content: ['./index.html', './src/**/*.{js,ts,jsx,tsx}'],
   theme: {
     extend: {
+      // The background is white everywhere, so there is no surface colour here.
       colors: {
-        // Ledger paper palette. Named for the artifact, not for a UI role.
-        paper: '#eff1e9',   // page — pale sage-white newsprint
-        sheet: '#f8f9f4',   // raised sheet, near white
-        band: '#dfe7d8',    // the green bar on columnar accounting pads
-        rule: '#c3c9ba',    // hairline rule
-        steel: '#35494e',   // blue-slate — secondary text, heavy rules
-        ink: '#171b14',     // text
-        stamp: '#b5321f',   // margin rule, negatives, active state
+        ink: '#000000',
+        quiet: '#555555', // secondary text
+        edge: '#767676',  // input and button borders (3:1 on white)
+        link: '#0b45c4',
+        cost: '#b3261e',  // money going out, and errors
       },
       fontFamily: {
-        sans: ['Archivo', 'system-ui', 'sans-serif'],
-        display: ['Archivo', 'system-ui', 'sans-serif'],
-        body: ['Newsreader', 'Georgia', 'serif'],
-        mono: ['"IBM Plex Mono"', 'Menlo', 'Consolas', 'monospace'],
+        sans: ['"Libre Franklin"', '"Franklin Gothic Medium"', 'Arial', 'sans-serif'],
       },
       maxWidth: {
-        sheet: '76rem',
-        column: '38rem',
-      },
-      keyframes: {
-        'ledger-line': {
-          from: { opacity: '0', transform: 'translateY(4px)' },
-          to: { opacity: '1', transform: 'none' },
-        },
-      },
-      animation: {
-        'ledger-line': 'ledger-line 380ms cubic-bezier(0.2, 0.7, 0.3, 1) both',
+        page: '64rem',
+        text: '38rem',
       },
     },
   },
