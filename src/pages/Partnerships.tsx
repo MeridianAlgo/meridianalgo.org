@@ -34,11 +34,11 @@ const Partnerships = () => {
   return (
     <div className="page pb-16 pt-10 sm:pt-14">
       <h1>Who helps us</h1>
-      <ul className="mt-10 space-y-10">
+      <ul className="mt-10 grid gap-x-16 gap-y-10 md:grid-cols-2 xl:grid-cols-3">
         {PARTNERS.map((partner) => (
-          <li key={partner.name} className="row items-start">
+          <li key={partner.name}>
             <img src={partner.logo} alt="" className="h-16 w-36 object-contain object-left" />
-            <div className="max-w-text">
+            <div className="mt-4 max-w-text">
               <h2>
                 <a href={partner.url} target="_blank" rel="noopener noreferrer" className="link">
                   {partner.name}

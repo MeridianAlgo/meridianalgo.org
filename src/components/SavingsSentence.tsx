@@ -31,8 +31,8 @@ const SavingsSentence = () => {
   );
 
   return (
-    <div className="max-w-[46rem]">
-      <p className="text-[1.25rem] leading-[1.7] sm:text-[1.5rem]">
+    <div className="max-w-[72rem]">
+      <p className="text-[1.25rem] leading-[1.7] sm:text-[1.5rem] lg:text-[1.875rem]">
         Say you put away{' '}
         <span className="whitespace-nowrap">${blank('Dollars a month', monthly, setMonthly)}</span> a
         month for{' '}
@@ -51,9 +51,7 @@ const SavingsSentence = () => {
         </output>
       </p>
       <p className="mt-3 max-w-text text-[0.9375rem] text-quiet">
-        The blue numbers are yours to change. 7% is a guess. US stocks have averaged
-        somewhere around that after inflation, over very long stretches, with some
-        terrible years along the way. Taxes and fees aren't counted.
+        Taxes and fees aren't counted.
       </p>
     </div>
   );
