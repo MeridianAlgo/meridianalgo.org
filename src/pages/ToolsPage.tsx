@@ -1,9 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-
-import {
-  DollarSign, PiggyBank, CreditCard, Home, TrendingUp,
-  Calculator, Receipt, Shield, Briefcase
-} from 'lucide-react';
+import { Link } from 'react-router-dom';
 import CollapsibleTool from '../components/CollapsibleTool';
 
 function formatCurrency(n: number) {
@@ -22,21 +18,17 @@ const parseNumericInput = (value: string): number => {
   return Number.isFinite(parsed) ? parsed : NaN;
 };
 
-const SECTIONS = [
-  { id: 'budget-cash-flow', title: 'Budget & Cash Flow', count: 4 },
-  { id: 'saving-investing', title: 'Saving & Investing', count: 4 },
-  { id: 'debt-loans', title: 'Debt & Loans', count: 4 },
-  { id: 'income-benefits', title: 'Income & Benefits', count: 2 },
-  { id: 'advanced-planning', title: 'Advanced Planning', count: 3 },
-  { id: 'more-calculators', title: 'More Calculators', count: 5 },
-  { id: 'everyday-tools', title: 'Everyday Tools', count: 5 },
-  { id: 'investment-analysis', title: 'Investment Analysis', count: 6 },
-  { id: 'business-salary', title: 'Business & Salary', count: 4 },
+// Tax year 2026, single filer: [taxable income above, rate]. Update every January with the
+// standard deduction, capital gains thresholds and IRA/HSA limits below.
+// https://www.irs.gov/newsroom (search "tax inflation adjustments")
+const TAX_BRACKETS = [
+  [0, 0.10], [12400, 0.12], [50400, 0.22], [105700, 0.24],
+  [201775, 0.32], [256225, 0.35], [640600, 0.37],
 ];
 
 const ToolsPage: React.FC = () => {
   useEffect(() => {
-    document.title = 'MeridianAlgo | Tools';
+    document.title = 'Calculators | MeridianAlgo';
   }, []);
 
   // 50/30/20 Budget
@@ -183,7 +175,7 @@ const ToolsPage: React.FC = () => {
   }, [fireAnnualExpenses, fireCurrentSavings, fireMonthlySavings, fireReturnRate]);
 
   // Roth vs Traditional IRA
-  const [iraContribution, setIraContribution] = useState('6500');
+  const [iraContribution, setIraContribution] = useState('7500');
   const [iraTaxRate, setIraTaxRate] = useState('24');
   const [iraYears, setIraYears] = useState('30');
   const [iraReturn, setIraReturn] = useState('7');
@@ -279,20 +271,15 @@ const ToolsPage: React.FC = () => {
 
   // Tax Calculator
   const [taxIncome, setTaxIncome] = useState('85000');
-  const [taxDeductions, setTaxDeductions] = useState('13850');
+  const [taxDeductions, setTaxDeductions] = useState('16100');
   const taxCalc = useMemo(() => {
     const income = parseNumericInput(taxIncome) || 0;
     const deductions = parseNumericInput(taxDeductions) || 0;
     const taxable = Math.max(0, income - deductions);
-    // 2024 single filer brackets
-    let tax = 0;
-    if (taxable > 578125) tax += (taxable - 578125) * 0.37;
-    if (taxable > 231250) tax += Math.min(taxable - 231250, 346875) * 0.35;
-    if (taxable > 182100) tax += Math.min(taxable - 182100, 49150) * 0.32;
-    if (taxable > 95375) tax += Math.min(taxable - 95375, 86725) * 0.24;
-    if (taxable > 44725) tax += Math.min(taxable - 44725, 50650) * 0.22;
-    if (taxable > 11000) tax += Math.min(taxable - 11000, 33725) * 0.12;
-    tax += Math.min(taxable, 11000) * 0.10;
+    const tax = TAX_BRACKETS.reduce((sum, [from, rate], i) => {
+      const upTo = TAX_BRACKETS[i + 1]?.[0] ?? Infinity;
+      return sum + Math.max(0, Math.min(taxable, upTo) - from) * rate;
+    }, 0);
     return { tax, effectiveRate: taxable > 0 ? (tax / taxable) * 100 : 0, afterTax: income - tax };
   }, [taxIncome, taxDeductions]);
 
@@ -307,7 +294,7 @@ const ToolsPage: React.FC = () => {
   }, [retirementBalance, retirementWithdrawal]);
 
   // HSA Calculator
-  const [hsaContribution, setHsaContribution] = useState('4150');
+  const [hsaContribution, setHsaContribution] = useState('4400');
   const [hsaTaxRate, setHsaTaxRate] = useState('24');
   const [hsaYears, setHsaYears] = useState('20');
   const [hsaReturn, setHsaReturn] = useState('6');
@@ -447,8 +434,8 @@ const ToolsPage: React.FC = () => {
   const cgCalc = useMemo(() => {
     const gain = Math.max(0, (parseNumericInput(cgSell) || 0) - (parseNumericInput(cgBuy) || 0));
     const income = parseNumericInput(cgIncome) || 0;
-    const ltRate = income > 518900 ? 0.20 : income > 47025 ? 0.15 : 0;
-    const stRate = income > 578125 ? 0.37 : income > 231250 ? 0.35 : income > 182050 ? 0.32 : income > 95375 ? 0.24 : income > 44725 ? 0.22 : income > 11000 ? 0.12 : 0.10;
+    const ltRate = income > 545500 ? 0.20 : income > 49450 ? 0.15 : 0;
+    const stRate = TAX_BRACKETS.reduce((top, [from, rate]) => (income > from ? rate : top), 0.10);
     return { gain, ltTax: gain * ltRate, stTax: gain * stRate, ltRate: ltRate * 100, stRate: stRate * 100, savings: gain * (stRate - ltRate) };
   }, [cgBuy, cgSell, cgIncome]);
 
@@ -652,160 +639,140 @@ const ToolsPage: React.FC = () => {
 
   return (
     <div>
-      <section className="sheet py-14 lg:py-20">
-        <p className="lbl"></p>
-        <h1 className="display-1 mt-3 max-w-[18ch]">37 Tools.</h1>
-        <p className="display-2 mt-3 max-w-[18ch]">Nothing to sign up for.</p>
-        <p className="lede mt-6">
-          Every calculator runs in this page. Your figures stay in the browser,
-          the assumptions are printed next to the answer, and you can read the
-          code that does the arithmetic.
+      <section className="page pb-12 pt-10 sm:pt-14">
+        <h1>Calculators</h1>
+        <p className="mt-4 max-w-text">
+          Click one to open it. They come filled in with example numbers, so type
+          over those with yours. The math runs in your browser and what you type
+          isn't sent to us. If an answer looks off,{' '}
+          <a
+            href="https://github.com/MeridianAlgo/meridianalgo.org/blob/main/src/pages/ToolsPage.tsx"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="link"
+          >
+            here's the code
+          </a>
+          , and please <Link to="/contact" className="link">tell us</Link>.
+        </p>
+        <p className="mt-4 max-w-text text-quiet">
+          These are estimates for learning with. They aren't financial advice.
         </p>
       </section>
 
-      {/* Index of the sheet */}
-      <section id="tools-index" className="sheet scroll-mt-20 pb-8">
-        <h2 className="lbl border-t border-ink pt-4 text-ink">Sections</h2>
-        <ul className="mt-3 list-none columns-1 gap-x-10 p-0 sm:columns-2 lg:columns-3">
-          {SECTIONS.map((section, i) => (
-            <li key={section.id} className="break-inside-avoid">
-              <a
-                href={`#${section.id}`}
-                className="flex items-baseline gap-3 border-b border-rule py-2 hover:text-stamp"
-              >
-                <span className="fig text-[0.6875rem] text-steel">
-                  {String(i + 1).padStart(2, '0')}
-                </span>
-                <span className="text-[0.9375rem]">{section.title}</span>
-                <span className="entry-fill" aria-hidden="true" />
-                <span className="fig text-[0.8125rem] text-steel">{section.count}</span>
-              </a>
-            </li>
-          ))}
-        </ul>
-      </section>
-
-      <div id="tools-start" className="sheet pb-20">
-        <div className="space-y-16">
-          {/* Section: Budget & Cash Flow */}
-          <section id="budget-cash-flow" className="scroll-mt-20">
-            <div className="mb-6 flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1 border-t border-ink pt-4">
-              <h2 className="display-2">Budget & Cash Flow</h2>
-              <a href="#tools-index" className="lbl hover:text-stamp">Back to index</a>
-            </div>
-
-            <div className="grid gap-6 md:grid-cols-2 items-start">
+      <div className="page pb-20">
+        <div className="space-y-14">
+          <section id="budget-cash-flow" className="row scroll-mt-6">
+            <h2>Budgeting</h2>
+            <div>
               <CollapsibleTool
-                title="50/30/20 Budget Planner"
-                icon={<DollarSign className="w-5 h-5" />}
-                description="Balance your spending with the popular 50/30/20 rule"
+                title="50/30/20 budget"
+                description="Half on needs, 30% on wants, 20% saved. Change the split if yours is different."
               >
                 <div className="space-y-4">
                   <div>
-                    <label className="lbl mb-1 block">Monthly Income</label>
-                    <input type="number" value={income} onChange={e => setIncome(e.target.value)}
-                      className="field-boxed" />
+                    <label htmlFor="income" className="lbl mb-1 block">Monthly income</label>
+                    <input id="income" type="number" value={income} onChange={e => setIncome(e.target.value)}
+                      className="field" />
                   </div>
                   <div className="grid grid-cols-3 items-end gap-4">
                     <div>
-                      <label className="lbl mb-1 block">Needs %</label>
-                      <input type="number" value={needs} onChange={e => setNeeds(e.target.value)}
-                        className="field-boxed" />
+                      <label htmlFor="needs" className="lbl mb-1 block">Needs %</label>
+                      <input id="needs" type="number" value={needs} onChange={e => setNeeds(e.target.value)}
+                        className="field" />
                     </div>
                     <div>
-                      <label className="lbl mb-1 block">Wants %</label>
-                      <input type="number" value={wants} onChange={e => setWants(e.target.value)}
-                        className="field-boxed" />
+                      <label htmlFor="wants" className="lbl mb-1 block">Wants %</label>
+                      <input id="wants" type="number" value={wants} onChange={e => setWants(e.target.value)}
+                        className="field" />
                     </div>
                     <div>
-                      <label className="lbl mb-1 block">Savings %</label>
-                      <input type="number" value={savings} onChange={e => setSavings(e.target.value)}
-                        className="field-boxed" />
+                      <label htmlFor="savings" className="lbl mb-1 block">Savings %</label>
+                      <input id="savings" type="number" value={savings} onChange={e => setSavings(e.target.value)}
+                        className="field" />
                     </div>
                   </div>
-                  <p className={`lbl text-center ${budgetCalc.balanced ? '' : 'text-stamp'}`}>
-                    {budgetCalc.balanced ? '✓ Balanced' : '✗ Must equal 100%'}
+                  <p className={`lbl ${budgetCalc.balanced ? '' : 'text-cost'}`}>
+                    {budgetCalc.balanced ? 'Adds up to 100%.' : 'These need to add up to 100%.'}
                   </p>
                   <div className="mt-4 grid grid-cols-3 items-end gap-3">
-                    <div className="border border-rule bg-band p-4 text-center">
+                    <div className="result">
                       <p className="lbl mb-1">Needs</p>
-                      <p className="fig font-medium">{formatCurrency(budgetCalc.needsAmt)}</p>
+                      <p className="fig font-semibold">{formatCurrency(budgetCalc.needsAmt)}</p>
                     </div>
-                    <div className="border border-rule bg-band p-4 text-center">
+                    <div className="result">
                       <p className="lbl mb-1">Wants</p>
-                      <p className="fig font-medium">{formatCurrency(budgetCalc.wantsAmt)}</p>
+                      <p className="fig font-semibold">{formatCurrency(budgetCalc.wantsAmt)}</p>
                     </div>
-                    <div className="border border-rule bg-band p-4 text-center">
+                    <div className="result">
                       <p className="lbl mb-1">Savings</p>
-                      <p className="fig font-medium">{formatCurrency(budgetCalc.savingsAmt)}</p>
+                      <p className="fig font-semibold">{formatCurrency(budgetCalc.savingsAmt)}</p>
                     </div>
                   </div>
                 </div>
               </CollapsibleTool>
 
               <CollapsibleTool
-                title="Emergency Fund Calculator"
-                icon={<Shield className="w-5 h-5" />}
-                description="Calculate how much you need for financial emergencies"
+                title="Emergency fund"
+                description="How big it should be, and how far off you are."
               >
                 <div className="space-y-4">
                   <div>
-                    <label className="lbl mb-1 block">Monthly Expenses</label>
-                    <input type="number" value={monthlyExpenses} onChange={e => setMonthlyExpenses(e.target.value)}
-                      className="field-boxed" />
+                    <label htmlFor="monthlyExpenses" className="lbl mb-1 block">Monthly expenses</label>
+                    <input id="monthlyExpenses" type="number" value={monthlyExpenses} onChange={e => setMonthlyExpenses(e.target.value)}
+                      className="field" />
                   </div>
                   <div>
-                    <label className="lbl mb-1 block">Months of Coverage</label>
-                    <input type="number" value={coverageMonths} onChange={e => setCoverageMonths(e.target.value)}
-                      className="field-boxed" />
+                    <label htmlFor="coverageMonths" className="lbl mb-1 block">Months of coverage</label>
+                    <input id="coverageMonths" type="number" value={coverageMonths} onChange={e => setCoverageMonths(e.target.value)}
+                      className="field" />
                   </div>
                   <div>
-                    <label className="lbl mb-1 block">Current Savings</label>
-                    <input type="number" value={emergencySavings} onChange={e => setEmergencySavings(e.target.value)}
-                      className="field-boxed" />
+                    <label htmlFor="emergencySavings" className="lbl mb-1 block">Current savings</label>
+                    <input id="emergencySavings" type="number" value={emergencySavings} onChange={e => setEmergencySavings(e.target.value)}
+                      className="field" />
                   </div>
-                  <div className="mt-4 border border-rule bg-band p-6">
-                    <p className="lbl mb-2">Target Fund</p>
-                    <p className="fig mb-2 text-3xl font-medium">{formatCurrency(emergencyCalc.target)}</p>
+                  <div className="result">
+                    <p className="lbl mb-2">Target fund</p>
+                    <p className="fig mb-2 text-3xl font-semibold">{formatCurrency(emergencyCalc.target)}</p>
                     <div className="flex justify-between items-center text-sm">
-                      <span className="text-stamp">Gap: {formatCurrency(emergencyCalc.gap)}</span>
-                      <span className="text-steel">{emergencyCalc.monthsCovered.toFixed(1)} months ready</span>
+                      <span className="text-cost">Gap: {formatCurrency(emergencyCalc.gap)}</span>
+                      <span className="text-quiet">{emergencyCalc.monthsCovered.toFixed(1)} months ready</span>
                     </div>
                   </div>
                 </div>
               </CollapsibleTool>
 
               <CollapsibleTool
-                title="Rent Affordability"
-                icon={<Home className="w-5 h-5" />}
-                description="What landlords expect you to earn"
+                title="Rent affordability"
+                description="The most rent your income supports. Landlords often use 30%."
               >
                 <div className="space-y-4">
                   <div>
-                    <label className="lbl mb-1 block">Gross Monthly Income</label>
-                    <input type="number" value={rentIncome} onChange={e => setRentIncome(e.target.value)}
-                      className="field-boxed" />
+                    <label htmlFor="rentIncome" className="lbl mb-1 block">Gross monthly income</label>
+                    <input id="rentIncome" type="number" value={rentIncome} onChange={e => setRentIncome(e.target.value)}
+                      className="field" />
                   </div>
                   <div className="grid grid-cols-2 items-end gap-4">
                     <div>
-                      <label className="lbl mb-1 block">Other Monthly Debts</label>
-                      <input type="number" value={rentDebts} onChange={e => setRentDebts(e.target.value)}
-                        className="field-boxed" />
+                      <label htmlFor="rentDebts" className="lbl mb-1 block">Other monthly debts</label>
+                      <input id="rentDebts" type="number" value={rentDebts} onChange={e => setRentDebts(e.target.value)}
+                        className="field" />
                     </div>
                     <div>
-                      <label className="lbl mb-1 block">Rent Share %</label>
-                      <input type="number" value={rentPct} onChange={e => setRentPct(e.target.value)}
-                        className="field-boxed" />
+                      <label htmlFor="rentPct" className="lbl mb-1 block">Rent share %</label>
+                      <input id="rentPct" type="number" value={rentPct} onChange={e => setRentPct(e.target.value)}
+                        className="field" />
                     </div>
                   </div>
-                  <div className="border border-rule bg-band p-4 text-center">
-                    <p className="lbl mb-2">Max Rent</p>
-                    <p className="fig text-2xl font-medium">{formatCurrency(rentAffordCalc.maxRent)}</p>
+                  <div className="result">
+                    <p className="lbl mb-2">Max rent</p>
+                    <p className="fig text-2xl font-semibold">{formatCurrency(rentAffordCalc.maxRent)}</p>
                     <p className="lbl mt-1">{formatCurrency(rentAffordCalc.annual)} a year</p>
                   </div>
-                  <div className="border border-rule bg-band p-3 text-center">
+                  <div className="result">
                     <p className="lbl mb-1">Left for everything else</p>
-                    <p className={`fig text-lg font-medium ${rentAffordCalc.leftOver >= 0 ? '' : 'text-stamp'}`}>
+                    <p className={`fig text-lg font-semibold ${rentAffordCalc.leftOver >= 0 ? '' : 'text-cost'}`}>
                       {formatCurrency(rentAffordCalc.leftOver)}
                     </p>
                   </div>
@@ -813,48 +780,47 @@ const ToolsPage: React.FC = () => {
               </CollapsibleTool>
 
               <CollapsibleTool
-                title="Cost of a Habit"
-                icon={<Receipt className="w-5 h-5" />}
-                description="What a small regular spend adds up to"
+                title="Cost of a habit"
+                description="What a small regular spend adds up to over the years."
               >
                 <div className="space-y-4">
                   <div className="grid grid-cols-2 items-end gap-4">
                     <div>
-                      <label className="lbl mb-1 block">Cost Each Time</label>
-                      <input type="number" value={habitSpend} onChange={e => setHabitSpend(e.target.value)}
-                        className="field-boxed" />
+                      <label htmlFor="habitSpend" className="lbl mb-1 block">Cost each time</label>
+                      <input id="habitSpend" type="number" value={habitSpend} onChange={e => setHabitSpend(e.target.value)}
+                        className="field" />
                     </div>
                     <div>
-                      <label className="lbl mb-1 block">Times Per Week</label>
-                      <input type="number" value={habitPerWeek} onChange={e => setHabitPerWeek(e.target.value)}
-                        className="field-boxed" />
+                      <label htmlFor="habitPerWeek" className="lbl mb-1 block">Times per week</label>
+                      <input id="habitPerWeek" type="number" value={habitPerWeek} onChange={e => setHabitPerWeek(e.target.value)}
+                        className="field" />
                     </div>
                   </div>
                   <div className="grid grid-cols-2 items-end gap-4">
                     <div>
-                      <label className="lbl mb-1 block">Years</label>
-                      <input type="number" value={habitYears} onChange={e => setHabitYears(e.target.value)}
-                        className="field-boxed" />
+                      <label htmlFor="habitYears" className="lbl mb-1 block">Years</label>
+                      <input id="habitYears" type="number" value={habitYears} onChange={e => setHabitYears(e.target.value)}
+                        className="field" />
                     </div>
                     <div>
-                      <label className="lbl mb-1 block">If Invested %</label>
-                      <input type="number" value={habitReturn} onChange={e => setHabitReturn(e.target.value)}
-                        className="field-boxed" />
+                      <label htmlFor="habitReturn" className="lbl mb-1 block">If invested %</label>
+                      <input id="habitReturn" type="number" value={habitReturn} onChange={e => setHabitReturn(e.target.value)}
+                        className="field" />
                     </div>
                   </div>
                   <div className="grid grid-cols-2 items-end gap-3">
-                    <div className="border border-rule bg-band p-3 text-center">
-                      <p className="lbl mb-1">Per Year</p>
-                      <p className="fig text-lg font-medium">{formatCurrency(habitCalc.yearly)}</p>
+                    <div className="result">
+                      <p className="lbl mb-1">Per year</p>
+                      <p className="fig text-lg font-semibold">{formatCurrency(habitCalc.yearly)}</p>
                     </div>
-                    <div className="border border-rule bg-band p-3 text-center">
-                      <p className="lbl mb-1">Total Spent</p>
-                      <p className="fig text-lg font-medium text-stamp">{formatCurrency(habitCalc.spent)}</p>
+                    <div className="result">
+                      <p className="lbl mb-1">Total spent</p>
+                      <p className="fig text-lg font-semibold text-cost">{formatCurrency(habitCalc.spent)}</p>
                     </div>
                   </div>
-                  <div className="border border-rule bg-band p-4 text-center">
+                  <div className="result">
                     <p className="lbl mb-2">If invested instead</p>
-                    <p className="fig text-2xl font-medium">{formatCurrency(habitCalc.invested)}</p>
+                    <p className="fig text-2xl font-semibold">{formatCurrency(habitCalc.invested)}</p>
                   </div>
                 </div>
               </CollapsibleTool>
@@ -862,137 +828,132 @@ const ToolsPage: React.FC = () => {
             </div>
           </section>
 
-          {/* Section: Saving & Investing */}
-          <section id="saving-investing" className="scroll-mt-20">
-            <div className="mb-6 flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1 border-t border-ink pt-4">
-              <h2 className="display-2">Saving & Investing</h2>
-              <a href="#tools-index" className="lbl hover:text-stamp">Back to index</a>
-            </div>
-
-            <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-2 xl:grid-cols-4 items-start">
+          <section id="saving-investing" className="row scroll-mt-6">
+            <h2>Saving and investing</h2>
+            <div>
               <CollapsibleTool
-                title="Compound Interest"
-                icon={<TrendingUp className="w-5 h-5" />}
-                description="See the power of compounding"
+                title="Compound interest"
+                description="A starting amount plus a monthly deposit, compounded monthly."
               >
                 <div className="space-y-4">
                   <div>
-                    <label className="lbl mb-1 block">Initial</label>
-                    <input type="number" value={compoundInitial} onChange={e => setCompoundInitial(e.target.value)}
-                      className="field-boxed" />
+                    <label htmlFor="compoundInitial" className="lbl mb-1 block">Starting amount</label>
+                    <input id="compoundInitial" type="number" value={compoundInitial} onChange={e => setCompoundInitial(e.target.value)}
+                      className="field" />
                   </div>
                   <div className="grid grid-cols-2 items-end gap-4">
                     <div>
-                      <label className="lbl mb-1 block">Monthly +</label>
-                      <input type="number" value={compoundMonthly} onChange={e => setCompoundMonthly(e.target.value)}
-                        className="field-boxed" />
+                      <label htmlFor="compoundMonthly" className="lbl mb-1 block">Monthly deposit</label>
+                      <input id="compoundMonthly" type="number" value={compoundMonthly} onChange={e => setCompoundMonthly(e.target.value)}
+                        className="field" />
                     </div>
                     <div>
-                      <label className="lbl mb-1 block">Years</label>
-                      <input type="number" value={compoundYears} onChange={e => setCompoundYears(e.target.value)}
-                        className="field-boxed" />
+                      <label htmlFor="compoundYears" className="lbl mb-1 block">Years</label>
+                      <input id="compoundYears" type="number" value={compoundYears} onChange={e => setCompoundYears(e.target.value)}
+                        className="field" />
                     </div>
                   </div>
                   <div>
-                    <label className="lbl mb-1 block">Rate %</label>
-                    <input type="number" value={compoundRate} onChange={e => setCompoundRate(e.target.value)}
-                      className="field-boxed" />
+                    <label htmlFor="compoundRate" className="lbl mb-1 block">Return %</label>
+                    <input id="compoundRate" type="number" value={compoundRate} onChange={e => setCompoundRate(e.target.value)}
+                      className="field" />
                   </div>
-                  <div className="border border-rule bg-band p-4 text-center">
-                    <p className="lbl mb-2">Future Value</p>
-                    <p className="fig text-2xl font-medium">{formatCurrency(compoundCalc.futureValue)}</p>
+                  <div className="result">
+                    <p className="lbl mb-2">Future value</p>
+                    <p className="fig text-2xl font-semibold">{formatCurrency(compoundCalc.futureValue)}</p>
                   </div>
                 </div>
               </CollapsibleTool>
 
               <CollapsibleTool
-                title="Roth vs Trad IRA"
-                icon={<PiggyBank className="w-5 h-5" />}
-                description="Compare retirement accounts"
+                title="Roth vs traditional IRA"
+                description="Assumes the same tax rate now and in retirement, which is why they come out level."
               >
                 <div className="space-y-4">
                   <div>
-                    <label className="lbl mb-1 block">Annual Contribution</label>
-                    <input type="number" value={iraContribution} onChange={e => setIraContribution(e.target.value)}
-                      className="field-boxed" />
+                    <label htmlFor="iraContribution" className="lbl mb-1 block">Annual contribution</label>
+                    <input id="iraContribution" type="number" value={iraContribution} onChange={e => setIraContribution(e.target.value)}
+                      className="field" />
                   </div>
                   <div className="grid grid-cols-3 items-end gap-3">
                     <div>
-                      <label className="lbl mb-1 block">Tax Rate %</label>
-                      <input type="number" value={iraTaxRate} onChange={e => setIraTaxRate(e.target.value)}
-                        className="field-boxed" />
+                      <label htmlFor="iraTaxRate" className="lbl mb-1 block">Tax rate %</label>
+                      <input id="iraTaxRate" type="number" value={iraTaxRate} onChange={e => setIraTaxRate(e.target.value)}
+                        className="field" />
                     </div>
                     <div>
-                      <label className="lbl mb-1 block">Years</label>
-                      <input type="number" value={iraYears} onChange={e => setIraYears(e.target.value)}
-                        className="field-boxed" />
+                      <label htmlFor="iraYears" className="lbl mb-1 block">Years</label>
+                      <input id="iraYears" type="number" value={iraYears} onChange={e => setIraYears(e.target.value)}
+                        className="field" />
                     </div>
                     <div>
-                      <label className="lbl mb-1 block">Return %</label>
-                      <input type="number" value={iraReturn} onChange={e => setIraReturn(e.target.value)}
-                        className="field-boxed" />
+                      <label htmlFor="iraReturn" className="lbl mb-1 block">Return %</label>
+                      <input id="iraReturn" type="number" value={iraReturn} onChange={e => setIraReturn(e.target.value)}
+                        className="field" />
                     </div>
                   </div>
-                  <div className="border border-rule bg-band p-4 text-center">
-                    <p className="lbl mb-2">Roth Advantage</p>
-                    <p className="fig text-2xl font-medium">{formatCurrency(Math.abs(iraCalc.difference))}</p>
-                  </div>
-                </div>
-              </CollapsibleTool>
-
-              <CollapsibleTool title="Rule of 72" icon={<Calculator className="w-5 h-5" />} description="How long to double your money">
-                <div className="space-y-4">
-                  <div>
-                    <label className="lbl mb-1 block">Annual Return %</label>
-                    <input type="number" value={ruleRate} onChange={e => setRuleRate(e.target.value)}
-                      className="field-boxed" />
-                  </div>
-                  <div className="border border-rule bg-band p-6 text-center">
-                    <p className="lbl mb-2">Years to Double</p>
-                    <p className="fig text-3xl font-medium">{ruleCalc.years}</p>
-                    <p className="lbl mt-2">≈ {ruleCalc.months !== Infinity ? `${ruleCalc.months} months` : '—'}</p>
+                  <div className="result">
+                    <p className="lbl mb-2">Roth advantage</p>
+                    <p className="fig text-2xl font-semibold">{formatCurrency(Math.abs(iraCalc.difference))}</p>
                   </div>
                 </div>
               </CollapsibleTool>
 
               <CollapsibleTool
-                title="401(k) Match"
-                icon={<Briefcase className="w-5 h-5" />}
-                description="Employer match bonuses"
+                title="Rule of 72"
+                description="Roughly how long money takes to double."
               >
                 <div className="space-y-4">
                   <div>
-                    <label className="lbl mb-1 block">Annual Salary</label>
-                    <input type="number" value={k401Salary} onChange={e => setK401Salary(e.target.value)}
-                      className="field-boxed" />
+                    <label htmlFor="ruleRate" className="lbl mb-1 block">Annual return %</label>
+                    <input id="ruleRate" type="number" value={ruleRate} onChange={e => setRuleRate(e.target.value)}
+                      className="field" />
+                  </div>
+                  <div className="result">
+                    <p className="lbl mb-2">Years to double</p>
+                    <p className="fig text-3xl font-semibold">{ruleCalc.years}</p>
+                    <p className="lbl mt-2">{ruleCalc.months !== Infinity ? `About ${ruleCalc.months} months` : 'Never, at that rate'}</p>
+                  </div>
+                </div>
+              </CollapsibleTool>
+
+              <CollapsibleTool
+                title="401(k) match"
+                description="Match % means the share of your own contribution your employer adds."
+              >
+                <div className="space-y-4">
+                  <div>
+                    <label htmlFor="k401Salary" className="lbl mb-1 block">Annual salary</label>
+                    <input id="k401Salary" type="number" value={k401Salary} onChange={e => setK401Salary(e.target.value)}
+                      className="field" />
                   </div>
                   <div className="grid grid-cols-2 items-end gap-4">
                     <div>
-                      <label className="lbl mb-1 block">Your Contrib %</label>
-                      <input type="number" value={k401Contribution} onChange={e => setK401Contribution(e.target.value)}
-                        className="field-boxed" />
+                      <label htmlFor="k401Contribution" className="lbl mb-1 block">Your contribution %</label>
+                      <input id="k401Contribution" type="number" value={k401Contribution} onChange={e => setK401Contribution(e.target.value)}
+                        className="field" />
                     </div>
                     <div>
-                      <label className="lbl mb-1 block">Match %</label>
-                      <input type="number" value={k401Match} onChange={e => setK401Match(e.target.value)}
-                        className="field-boxed" />
+                      <label htmlFor="k401Match" className="lbl mb-1 block">Match %</label>
+                      <input id="k401Match" type="number" value={k401Match} onChange={e => setK401Match(e.target.value)}
+                        className="field" />
                     </div>
                   </div>
                   <div className="grid grid-cols-2 items-end gap-4">
                     <div>
-                      <label className="lbl mb-1 block">Years</label>
-                      <input type="number" value={k401Years} onChange={e => setK401Years(e.target.value)}
-                        className="field-boxed" />
+                      <label htmlFor="k401Years" className="lbl mb-1 block">Years</label>
+                      <input id="k401Years" type="number" value={k401Years} onChange={e => setK401Years(e.target.value)}
+                        className="field" />
                     </div>
                     <div>
-                      <label className="lbl mb-1 block">Return %</label>
-                      <input type="number" value={k401Return} onChange={e => setK401Return(e.target.value)}
-                        className="field-boxed" />
+                      <label htmlFor="k401Return" className="lbl mb-1 block">Return %</label>
+                      <input id="k401Return" type="number" value={k401Return} onChange={e => setK401Return(e.target.value)}
+                        className="field" />
                     </div>
                   </div>
-                  <div className="border border-rule bg-band p-4 text-center">
-                    <p className="lbl mb-2">Pot. Future Value</p>
-                    <p className="fig text-2xl font-medium text-steel">{formatCurrency(k401Calc.futureValue)}</p>
+                  <div className="result">
+                    <p className="lbl mb-2">Value at retirement</p>
+                    <p className="fig text-2xl font-semibold text-quiet">{formatCurrency(k401Calc.futureValue)}</p>
                     <p className="lbl mt-1">based on {formatCurrency(k401Calc.annualMatch)}/yr match</p>
                   </div>
                 </div>
@@ -1000,155 +961,146 @@ const ToolsPage: React.FC = () => {
             </div>
           </section>
 
-          {/* Section: Debt & Loans */}
-          <section id="debt-loans" className="scroll-mt-20">
-            <div className="mb-6 flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1 border-t border-ink pt-4">
-              <h2 className="display-2">Debt & Loans</h2>
-              <a href="#tools-index" className="lbl hover:text-stamp">Back to index</a>
-            </div>
-
-            <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3 items-start">
+          <section id="debt-loans" className="row scroll-mt-6">
+            <h2>Debt and loans</h2>
+            <div>
               <CollapsibleTool
-                title="Debt Payoff"
-                icon={<CreditCard className="w-5 h-5" />}
-                description="Plan your debt freedom"
+                title="Debt payoff"
+                description="How long it takes, and what paying extra each month does."
               >
                 <div className="space-y-4">
                   <div className="grid grid-cols-2 items-end gap-4">
                     <div>
-                      <label className="lbl mb-1 block">Balance</label>
-                      <input type="number" value={debtBalance} onChange={e => setDebtBalance(e.target.value)}
-                        className="field-boxed" />
+                      <label htmlFor="debtBalance" className="lbl mb-1 block">Balance</label>
+                      <input id="debtBalance" type="number" value={debtBalance} onChange={e => setDebtBalance(e.target.value)}
+                        className="field" />
                     </div>
                     <div>
-                      <label className="lbl mb-1 block">APR %</label>
-                      <input type="number" value={debtAPR} onChange={e => setDebtAPR(e.target.value)}
-                        className="field-boxed" />
+                      <label htmlFor="debtAPR" className="lbl mb-1 block">APR %</label>
+                      <input id="debtAPR" type="number" value={debtAPR} onChange={e => setDebtAPR(e.target.value)}
+                        className="field" />
                     </div>
                   </div>
                   <div className="grid grid-cols-2 items-end gap-4">
                     <div>
-                      <label className="lbl mb-1 block">Min Pay</label>
-                      <input type="number" value={debtMinPay} onChange={e => setDebtMinPay(e.target.value)}
-                        className="field-boxed" />
+                      <label htmlFor="debtMinPay" className="lbl mb-1 block">Minimum payment</label>
+                      <input id="debtMinPay" type="number" value={debtMinPay} onChange={e => setDebtMinPay(e.target.value)}
+                        className="field" />
                     </div>
                     <div>
-                      <label className="lbl mb-1 block">Extra</label>
-                      <input type="number" value={debtExtra} onChange={e => setDebtExtra(e.target.value)}
-                        className="field-boxed" />
+                      <label htmlFor="debtExtra" className="lbl mb-1 block">Extra payment</label>
+                      <input id="debtExtra" type="number" value={debtExtra} onChange={e => setDebtExtra(e.target.value)}
+                        className="field" />
                     </div>
                   </div>
-                  <div className="border border-rule bg-band p-4 text-center">
-                    <p className="lbl mb-2">Time to Payoff</p>
-                    <p className="fig text-2xl font-medium">{debtCalc.months} months</p>
-                    <p className="lbl mt-1">Total Paid: {formatCurrency(debtCalc.totalPaid)}</p>
+                  <div className="result">
+                    <p className="lbl mb-2">Time to payoff</p>
+                    <p className="fig text-2xl font-semibold">{debtCalc.months} months</p>
+                    <p className="lbl mt-1">Total paid: {formatCurrency(debtCalc.totalPaid)}</p>
                   </div>
                 </div>
               </CollapsibleTool>
 
               <CollapsibleTool
-                title="Mortgage Affordability"
-                icon={<Home className="w-5 h-5" />}
-                description="How much house can you afford?"
+                title="Mortgage affordability"
+                description="30-year loan, using the 28/36 rule lenders start from. Leaves out property tax and insurance."
               >
                 <div className="space-y-4">
                   <div>
-                    <label className="lbl mb-1 block">Annual Income</label>
-                    <input type="number" value={annualIncome} onChange={e => setAnnualIncome(e.target.value)}
-                      className="field-boxed" />
+                    <label htmlFor="annualIncome" className="lbl mb-1 block">Annual income</label>
+                    <input id="annualIncome" type="number" value={annualIncome} onChange={e => setAnnualIncome(e.target.value)}
+                      className="field" />
                   </div>
                   <div className="grid grid-cols-2 items-end gap-4">
                     <div>
-                      <label className="lbl mb-1 block">Mth Loan Debt</label>
-                      <input type="number" value={monthlyDebt} onChange={e => setMonthlyDebt(e.target.value)}
-                        className="field-boxed" />
+                      <label htmlFor="monthlyDebt" className="lbl mb-1 block">Monthly debt payments</label>
+                      <input id="monthlyDebt" type="number" value={monthlyDebt} onChange={e => setMonthlyDebt(e.target.value)}
+                        className="field" />
                     </div>
                     <div>
-                      <label className="lbl mb-1 block">Down Pmt</label>
-                      <input type="number" value={downPayment} onChange={e => setDownPayment(e.target.value)}
-                        className="field-boxed" />
+                      <label htmlFor="downPayment" className="lbl mb-1 block">Down payment</label>
+                      <input id="downPayment" type="number" value={downPayment} onChange={e => setDownPayment(e.target.value)}
+                        className="field" />
                     </div>
                   </div>
                   <div>
-                    <label className="lbl mb-1 block">Interest Rate %</label>
-                    <input type="number" value={mortgageRate} onChange={e => setMortgageRate(e.target.value)}
-                      className="field-boxed" />
+                    <label htmlFor="mortgageRate" className="lbl mb-1 block">Interest rate %</label>
+                    <input id="mortgageRate" type="number" value={mortgageRate} onChange={e => setMortgageRate(e.target.value)}
+                      className="field" />
                   </div>
-                  <div className="border border-rule bg-band p-4 text-center">
-                    <p className="lbl mb-2">Max Home Price</p>
-                    <p className="fig text-2xl font-medium">{formatCurrency(mortgageCalc.homePrice)}</p>
+                  <div className="result">
+                    <p className="lbl mb-2">Max home price</p>
+                    <p className="fig text-2xl font-semibold">{formatCurrency(mortgageCalc.homePrice)}</p>
                   </div>
                 </div>
               </CollapsibleTool>
 
               <CollapsibleTool
-                title="Car Affordability"
-                icon={<Calculator className="w-5 h-5" />}
-                description="15% income rule"
+                title="Car affordability"
+                description="Keeps the payment under 15% of your income before tax."
               >
                 <div className="space-y-4">
                   <div>
-                    <label className="lbl mb-1 block">Income</label>
-                    <input type="number" value={carIncome} onChange={e => setCarIncome(e.target.value)}
-                      className="field-boxed" />
+                    <label htmlFor="carIncome" className="lbl mb-1 block">Yearly income</label>
+                    <input id="carIncome" type="number" value={carIncome} onChange={e => setCarIncome(e.target.value)}
+                      className="field" />
                   </div>
                   <div className="grid grid-cols-2 items-end gap-4">
                     <div>
-                      <label className="lbl mb-1 block">Down Pmt</label>
-                      <input type="number" value={carDownPayment} onChange={e => setCarDownPayment(e.target.value)}
-                        className="field-boxed" />
+                      <label htmlFor="carDownPayment" className="lbl mb-1 block">Down payment</label>
+                      <input id="carDownPayment" type="number" value={carDownPayment} onChange={e => setCarDownPayment(e.target.value)}
+                        className="field" />
                     </div>
                     <div>
-                      <label className="lbl mb-1 block">Loan Rate %</label>
-                      <input type="number" value={carLoanRate} onChange={e => setCarLoanRate(e.target.value)}
-                        className="field-boxed" />
+                      <label htmlFor="carLoanRate" className="lbl mb-1 block">Loan rate %</label>
+                      <input id="carLoanRate" type="number" value={carLoanRate} onChange={e => setCarLoanRate(e.target.value)}
+                        className="field" />
                     </div>
                   </div>
                   <div>
-                    <label className="lbl mb-1 block">Loan Term (Months)</label>
-                    <input type="number" value={carLoanTerm} onChange={e => setCarLoanTerm(e.target.value)}
-                      className="field-boxed" />
+                    <label htmlFor="carLoanTerm" className="lbl mb-1 block">Loan term (months)</label>
+                    <input id="carLoanTerm" type="number" value={carLoanTerm} onChange={e => setCarLoanTerm(e.target.value)}
+                      className="field" />
                   </div>
-                  <div className="border border-rule bg-band p-4 text-center">
-                    <p className="lbl mb-2">Max Car Price</p>
-                    <p className="fig text-2xl font-medium">{formatCurrency(carCalc.maxCarPrice)}</p>
+                  <div className="result">
+                    <p className="lbl mb-2">Max car price</p>
+                    <p className="fig text-2xl font-semibold">{formatCurrency(carCalc.maxCarPrice)}</p>
                   </div>
                 </div>
               </CollapsibleTool>
 
               <CollapsibleTool
-                title="Refinance Break-Even"
-                icon={<Calculator className="w-5 h-5" />}
-                description="How long until the new rate pays for itself"
+                title="Refinance break-even"
+                description="How long until the lower payment covers the closing costs."
               >
                 <div className="space-y-4">
                   <div className="grid grid-cols-2 items-end gap-4">
                     <div>
-                      <label className="lbl mb-1 block">Current Payment</label>
-                      <input type="number" value={refiOld} onChange={e => setRefiOld(e.target.value)}
-                        className="field-boxed" />
+                      <label htmlFor="refiOld" className="lbl mb-1 block">Current payment</label>
+                      <input id="refiOld" type="number" value={refiOld} onChange={e => setRefiOld(e.target.value)}
+                        className="field" />
                     </div>
                     <div>
-                      <label className="lbl mb-1 block">New Payment</label>
-                      <input type="number" value={refiNew} onChange={e => setRefiNew(e.target.value)}
-                        className="field-boxed" />
+                      <label htmlFor="refiNew" className="lbl mb-1 block">New payment</label>
+                      <input id="refiNew" type="number" value={refiNew} onChange={e => setRefiNew(e.target.value)}
+                        className="field" />
                     </div>
                   </div>
                   <div>
-                    <label className="lbl mb-1 block">Closing Costs</label>
-                    <input type="number" value={refiCosts} onChange={e => setRefiCosts(e.target.value)}
-                      className="field-boxed" />
+                    <label htmlFor="refiCosts" className="lbl mb-1 block">Closing costs</label>
+                    <input id="refiCosts" type="number" value={refiCosts} onChange={e => setRefiCosts(e.target.value)}
+                      className="field" />
                   </div>
-                  <div className="border border-rule bg-band p-4 text-center">
-                    <p className="lbl mb-2">Break-Even</p>
-                    <p className="fig text-2xl font-medium">
+                  <div className="result">
+                    <p className="lbl mb-2">Break-even</p>
+                    <p className="fig text-2xl font-semibold">
                       {isFinite(refiCalc.months) ? `${refiCalc.months} months` : 'Never'}
                     </p>
                     <p className="lbl mt-1">{formatCurrency(refiCalc.saved)} saved each month</p>
                   </div>
-                  <div className="border border-rule bg-band p-3 text-center">
+                  <div className="result">
                     <p className="lbl mb-1">Net after 5 years</p>
-                    <p className={`fig text-lg font-medium ${refiCalc.fiveYear >= 0 ? '' : 'text-stamp'}`}>
+                    <p className={`fig text-lg font-semibold ${refiCalc.fiveYear >= 0 ? '' : 'text-cost'}`}>
                       {formatCurrency(refiCalc.fiveYear)}
                     </p>
                   </div>
@@ -1158,81 +1110,74 @@ const ToolsPage: React.FC = () => {
             </div>
           </section>
 
-          {/* Section: Paycheck & HSA */}
-          <section id="income-benefits" className="scroll-mt-20">
-            <div className="mb-6 flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1 border-t border-ink pt-4">
-              <h2 className="display-2">Income & Benefits</h2>
-              <a href="#tools-index" className="lbl hover:text-stamp">Back to index</a>
-            </div>
-
-            <div className="grid gap-6 md:grid-cols-2 items-start">
+          <section id="income-benefits" className="row scroll-mt-6">
+            <h2>Paychecks</h2>
+            <div>
               <CollapsibleTool
-                title="Paycheck Estimator"
-                icon={<DollarSign className="w-5 h-5" />}
-                description="See your take-home pay"
+                title="Take-home pay"
+                description="Federal, state, FICA at 7.65%, and your 401(k)."
               >
                 <div className="space-y-4">
                   <div>
-                    <label className="lbl mb-1 block">Gross Pay (Monthly)</label>
-                    <input type="number" value={paycheckGross} onChange={e => setPaycheckGross(e.target.value)}
-                      className="field-boxed" />
+                    <label htmlFor="paycheckGross" className="lbl mb-1 block">Gross pay (monthly)</label>
+                    <input id="paycheckGross" type="number" value={paycheckGross} onChange={e => setPaycheckGross(e.target.value)}
+                      className="field" />
                   </div>
                   <div className="grid grid-cols-3 items-end gap-3">
                     <div>
-                      <label className="lbl mb-1 block">Fed Tax %</label>
-                      <input type="number" value={paycheckFederal} onChange={e => setPaycheckFederal(e.target.value)}
-                        className="field-boxed" />
+                      <label htmlFor="paycheckFederal" className="lbl mb-1 block">Federal tax %</label>
+                      <input id="paycheckFederal" type="number" value={paycheckFederal} onChange={e => setPaycheckFederal(e.target.value)}
+                        className="field" />
                     </div>
                     <div>
-                      <label className="lbl mb-1 block">State %</label>
-                      <input type="number" value={paycheckState} onChange={e => setPaycheckState(e.target.value)}
-                        className="field-boxed" />
+                      <label htmlFor="paycheckState" className="lbl mb-1 block">State %</label>
+                      <input id="paycheckState" type="number" value={paycheckState} onChange={e => setPaycheckState(e.target.value)}
+                        className="field" />
                     </div>
                     <div>
-                      <label className="lbl mb-1 block">401k %</label>
-                      <input type="number" value={paycheck401k} onChange={e => setPaycheck401k(e.target.value)}
-                        className="field-boxed" />
+                      <label htmlFor="paycheck401k" className="lbl mb-1 block">401(k) %</label>
+                      <input id="paycheck401k" type="number" value={paycheck401k} onChange={e => setPaycheck401k(e.target.value)}
+                        className="field" />
                     </div>
                   </div>
-                  <div className="border border-rule bg-band p-4 text-center">
-                    <p className="lbl mb-2">Net Take-Home</p>
-                    <p className="fig text-2xl font-medium">{formatCurrency(paycheckCalc.netPay)}</p>
+                  <div className="result">
+                    <p className="lbl mb-2">Take-home pay</p>
+                    <p className="fig text-2xl font-semibold">{formatCurrency(paycheckCalc.netPay)}</p>
                   </div>
                 </div>
               </CollapsibleTool>
 
               <CollapsibleTool
-                title="HSA Savings"
-                icon={<Shield className="w-5 h-5" />}
-                description="Triple tax advantage"
+                title="HSA savings"
+                description="Growth on a health savings account, and the tax you skip."
               >
                 <div className="space-y-4">
                   <div>
-                    <label className="lbl mb-1 block">Annual Contribution</label>
-                    <input type="number" value={hsaContribution} onChange={e => setHsaContribution(e.target.value)}
-                      className="field-boxed" />
+                    <label htmlFor="hsaContribution" className="lbl mb-1 block">Annual contribution</label>
+                    <input id="hsaContribution" type="number" value={hsaContribution} onChange={e => setHsaContribution(e.target.value)}
+                      className="field" />
                   </div>
                   <div className="grid grid-cols-3 items-end gap-3">
                     <div>
-                      <label className="lbl mb-1 block">Tax Rate %</label>
-                      <input type="number" value={hsaTaxRate} onChange={e => setHsaTaxRate(e.target.value)}
-                        className="field-boxed" />
+                      <label htmlFor="hsaTaxRate" className="lbl mb-1 block">Tax rate %</label>
+                      <input id="hsaTaxRate" type="number" value={hsaTaxRate} onChange={e => setHsaTaxRate(e.target.value)}
+                        className="field" />
                     </div>
                     <div>
-                      <label className="lbl mb-1 block">Years</label>
-                      <input type="number" value={hsaYears} onChange={e => setHsaYears(e.target.value)}
-                        className="field-boxed" />
+                      <label htmlFor="hsaYears" className="lbl mb-1 block">Years</label>
+                      <input id="hsaYears" type="number" value={hsaYears} onChange={e => setHsaYears(e.target.value)}
+                        className="field" />
                     </div>
                     <div>
-                      <label className="lbl mb-1 block">Return %</label>
-                      <input type="number" value={hsaReturn} onChange={e => setHsaReturn(e.target.value)}
-                        className="field-boxed" />
+                      <label htmlFor="hsaReturn" className="lbl mb-1 block">Return %</label>
+                      <input id="hsaReturn" type="number" value={hsaReturn} onChange={e => setHsaReturn(e.target.value)}
+                        className="field" />
                     </div>
                   </div>
-                  <div className="border border-rule bg-band p-4 text-center">
-                    <p className="lbl mb-2">Future HSA Value</p>
-                    <p className="fig text-2xl font-medium">{formatCurrency(hsaCalc.futureValue)}</p>
-                    <p className="lbl mt-1">Tax Savings: {formatCurrency(hsaCalc.taxSavings)}/yr</p>
+                  <div className="result">
+                    <p className="lbl mb-2">HSA value</p>
+                    <p className="fig text-2xl font-semibold">{formatCurrency(hsaCalc.futureValue)}</p>
+                    <p className="lbl mt-1">Tax savings: {formatCurrency(hsaCalc.taxSavings)}/yr</p>
                   </div>
                 </div>
               </CollapsibleTool>
@@ -1242,371 +1187,362 @@ const ToolsPage: React.FC = () => {
           {/* More tools section */}
 
 
-          {/* Section: Advanced Planning */}
-          <section id="advanced-planning" className="scroll-mt-20">
-            <div className="mb-6 flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1 border-t border-ink pt-4">
-              <h2 className="display-2">Advanced Planning</h2>
-              <a href="#tools-index" className="lbl hover:text-stamp">Back to index</a>
-            </div>
-
-            <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3 items-start">
+          <section id="advanced-planning" className="row scroll-mt-6">
+            <h2>Longer-term</h2>
+            <div>
               <CollapsibleTool
-                title="FIRE Calculator"
-                icon={<TrendingUp className="w-5 h-5" />}
-                description="Financial Independence Retire Early"
+                title="FIRE number"
+                description="Financial independence, retire early: 25 times what you spend in a year."
               >
                 <div className="space-y-4">
                   <div>
-                    <label className="lbl mb-1 block">Annual Expenses in Retirement</label>
-                    <input type="number" value={fireAnnualExpenses} onChange={e => setFireAnnualExpenses(e.target.value)}
-                      className="field-boxed" />
+                    <label htmlFor="fireAnnualExpenses" className="lbl mb-1 block">Annual expenses in retirement</label>
+                    <input id="fireAnnualExpenses" type="number" value={fireAnnualExpenses} onChange={e => setFireAnnualExpenses(e.target.value)}
+                      className="field" />
                   </div>
                   <div>
-                    <label className="lbl mb-1 block">Current Savings</label>
-                    <input type="number" value={fireCurrentSavings} onChange={e => setFireCurrentSavings(e.target.value)}
-                      className="field-boxed" />
+                    <label htmlFor="fireCurrentSavings" className="lbl mb-1 block">Current savings</label>
+                    <input id="fireCurrentSavings" type="number" value={fireCurrentSavings} onChange={e => setFireCurrentSavings(e.target.value)}
+                      className="field" />
                   </div>
                   <div className="grid grid-cols-2 items-end gap-4">
                     <div>
-                      <label className="lbl mb-1 block">Monthly Save</label>
-                      <input type="number" value={fireMonthlySavings} onChange={e => setFireMonthlySavings(e.target.value)}
-                        className="field-boxed" />
+                      <label htmlFor="fireMonthlySavings" className="lbl mb-1 block">Saved per month</label>
+                      <input id="fireMonthlySavings" type="number" value={fireMonthlySavings} onChange={e => setFireMonthlySavings(e.target.value)}
+                        className="field" />
                     </div>
                     <div>
-                      <label className="lbl mb-1 block">Return %</label>
-                      <input type="number" value={fireReturnRate} onChange={e => setFireReturnRate(e.target.value)}
-                        className="field-boxed" />
+                      <label htmlFor="fireReturnRate" className="lbl mb-1 block">Return %</label>
+                      <input id="fireReturnRate" type="number" value={fireReturnRate} onChange={e => setFireReturnRate(e.target.value)}
+                        className="field" />
                     </div>
                   </div>
-                  <div className="border border-rule bg-band p-4 text-center">
-                    <p className="lbl mb-2">FIRE Number</p>
-                    <p className="fig text-2xl font-medium">{formatCurrency(fireCalc.fireNumber)}</p>
+                  <div className="result">
+                    <p className="lbl mb-2">FIRE number</p>
+                    <p className="fig text-2xl font-semibold">{formatCurrency(fireCalc.fireNumber)}</p>
                     <p className="mt-1 text-sm">{fireCalc.yearsToFire.toFixed(1)} years to goal</p>
                   </div>
                 </div>
               </CollapsibleTool>
 
               <CollapsibleTool
-                title="Rent vs Buy"
-                icon={<Home className="w-5 h-5" />}
-                description="Compare 5-year outlook"
+                title="Rent vs buy"
+                description="Cash spent only: 20% down, a rough mortgage payment, 1% a year on upkeep. It ignores the equity you build, so it leans toward renting."
               >
                 <div className="space-y-4">
                   <div>
-                    <label className="lbl mb-1 block">Monthly Rent</label>
-                    <input type="number" value={rentMonthly} onChange={e => setRentMonthly(e.target.value)}
-                      className="field-boxed" />
+                    <label htmlFor="rentMonthly" className="lbl mb-1 block">Monthly rent</label>
+                    <input id="rentMonthly" type="number" value={rentMonthly} onChange={e => setRentMonthly(e.target.value)}
+                      className="field" />
                   </div>
                   <div>
-                    <label className="lbl mb-1 block">Home Price</label>
-                    <input type="number" value={homePrice} onChange={e => setHomePrice(e.target.value)}
-                      className="field-boxed" />
+                    <label htmlFor="homePrice" className="lbl mb-1 block">Home price</label>
+                    <input id="homePrice" type="number" value={homePrice} onChange={e => setHomePrice(e.target.value)}
+                      className="field" />
                   </div>
                   <div>
-                    <label className="lbl mb-1 block">Comaprison Years</label>
-                    <input type="number" value={rentVsBuyYears} onChange={e => setRentVsBuyYears(e.target.value)}
-                      className="field-boxed" />
+                    <label htmlFor="rentVsBuyYears" className="lbl mb-1 block">Years to compare</label>
+                    <input id="rentVsBuyYears" type="number" value={rentVsBuyYears} onChange={e => setRentVsBuyYears(e.target.value)}
+                      className="field" />
                   </div>
-                  <div className="border border-rule bg-band p-4 text-center">
-                    <p className="lbl mb-2">Verdict</p>
-                    <p className="fig text-xl font-medium">{rentVsBuyCalc.difference > 0 ? "Rent is Cheaper" : "Buy is Cheaper"}</p>
+                  <div className="result">
+                    <p className="lbl mb-2">Result</p>
+                    <p className="fig text-xl font-semibold">{rentVsBuyCalc.difference > 0 ? "Renting costs less" : "Buying costs less"}</p>
                     <p className="lbl mt-1">Difference: {formatCurrency(Math.abs(rentVsBuyCalc.difference))}</p>
                   </div>
                 </div>
               </CollapsibleTool>
 
               <CollapsibleTool
-                title="Student Loan Payoff"
-                icon={<Briefcase className="w-5 h-5" />}
-                description="Plan your customized payoff strategy"
+                title="Student loan payoff"
+                description="Months left at the payment you make now."
               >
                 <div className="space-y-4">
                   <div>
-                    <label className="lbl mb-1 block">Loan Balance</label>
-                    <input type="number" value={studentLoanBalance} onChange={e => setStudentLoanBalance(e.target.value)}
-                      className="field-boxed" />
+                    <label htmlFor="studentLoanBalance" className="lbl mb-1 block">Loan balance</label>
+                    <input id="studentLoanBalance" type="number" value={studentLoanBalance} onChange={e => setStudentLoanBalance(e.target.value)}
+                      className="field" />
                   </div>
                   <div className="grid grid-cols-2 items-end gap-4">
                     <div>
-                      <label className="lbl mb-1 block">Rate %</label>
-                      <input type="number" value={studentLoanRate} onChange={e => setStudentLoanRate(e.target.value)}
-                        className="field-boxed" />
+                      <label htmlFor="studentLoanRate" className="lbl mb-1 block">Return %</label>
+                      <input id="studentLoanRate" type="number" value={studentLoanRate} onChange={e => setStudentLoanRate(e.target.value)}
+                        className="field" />
                     </div>
                     <div>
-                      <label className="lbl mb-1 block">Monthly Pay</label>
-                      <input type="number" value={studentLoanPayment} onChange={e => setStudentLoanPayment(e.target.value)}
-                        className="field-boxed" />
+                      <label htmlFor="studentLoanPayment" className="lbl mb-1 block">Monthly payment</label>
+                      <input id="studentLoanPayment" type="number" value={studentLoanPayment} onChange={e => setStudentLoanPayment(e.target.value)}
+                        className="field" />
                     </div>
                   </div>
-                  <div className="border border-rule bg-band p-4 text-center">
-                    <p className="lbl mb-2">Time to Payoff</p>
-                    <p className="fig text-2xl font-medium">{studentLoanCalc.years.toFixed(1)} years</p>
-                    <p className="lbl mt-1">Total Interest: {formatCurrency(studentLoanCalc.totalInterest)}</p>
+                  <div className="result">
+                    <p className="lbl mb-2">Time to payoff</p>
+                    <p className="fig text-2xl font-semibold">{studentLoanCalc.years.toFixed(1)} years</p>
+                    <p className="lbl mt-1">Total interest: {formatCurrency(studentLoanCalc.totalInterest)}</p>
                   </div>
                 </div>
               </CollapsibleTool>
             </div>
           </section>
 
-          {/* Section: More Calculators */}
-          <section id="more-calculators" className="scroll-mt-20">
-            <div className="mb-6 flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1 border-t border-ink pt-4">
-              <h2 className="display-2">More Calculators</h2>
-              <a href="#tools-index" className="lbl hover:text-stamp">Back to index</a>
-            </div>
-
-            <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3 items-start">
+          <section id="more-calculators" className="row scroll-mt-6">
+            <h2>Taxes, college and the rest</h2>
+            <div>
               <CollapsibleTool
-                title="Credit Card Payoff"
-                icon={<CreditCard className="w-5 h-5" />}
-                description="Kill high interest debt"
+                title="Credit card payoff"
+                description="Months left and the interest, if you stop adding to the card."
               >
                 <div className="space-y-4">
                   <div>
-                    <label className="lbl mb-1 block">Balance</label>
-                    <input type="number" value={ccBalance} onChange={e => setCcBalance(e.target.value)}
-                      className="field-boxed" />
+                    <label htmlFor="ccBalance" className="lbl mb-1 block">Balance</label>
+                    <input id="ccBalance" type="number" value={ccBalance} onChange={e => setCcBalance(e.target.value)}
+                      className="field" />
                   </div>
                   <div className="grid grid-cols-2 items-end gap-4">
                     <div>
-                      <label className="lbl mb-1 block">APR %</label>
-                      <input type="number" value={ccAPR} onChange={e => setCcAPR(e.target.value)}
-                        className="field-boxed" />
+                      <label htmlFor="ccAPR" className="lbl mb-1 block">APR %</label>
+                      <input id="ccAPR" type="number" value={ccAPR} onChange={e => setCcAPR(e.target.value)}
+                        className="field" />
                     </div>
                     <div>
-                      <label className="lbl mb-1 block">Monthly Pay</label>
-                      <input type="number" value={ccPayment} onChange={e => setCcPayment(e.target.value)}
-                        className="field-boxed" />
+                      <label htmlFor="ccPayment" className="lbl mb-1 block">Monthly payment</label>
+                      <input id="ccPayment" type="number" value={ccPayment} onChange={e => setCcPayment(e.target.value)}
+                        className="field" />
                     </div>
                   </div>
-                  <div className="border border-rule bg-band p-4 text-center">
-                    <p className="lbl mb-2">Time to Payoff</p>
-                    <p className="fig text-2xl font-medium">{ccCalc.months} months</p>
-                    <p className="lbl mt-1">Total Interest: {formatCurrency(ccCalc.totalInterest)}</p>
+                  <div className="result">
+                    <p className="lbl mb-2">Time to payoff</p>
+                    <p className="fig text-2xl font-semibold">{ccCalc.months} months</p>
+                    <p className="lbl mt-1">Total interest: {formatCurrency(ccCalc.totalInterest)}</p>
                   </div>
                 </div>
               </CollapsibleTool>
 
               <CollapsibleTool
-                title="Investment Withdrawal"
-                icon={<PiggyBank className="w-5 h-5" />}
-                description="Safe withdrawal rates"
+                title="Retirement withdrawals"
+                description="What a pot of savings pays you each year at a given withdrawal rate."
               >
                 <div className="space-y-4">
                   <div>
-                    <label className="lbl mb-1 block">Portfolio Balance</label>
-                    <input type="number" value={retirementBalance} onChange={e => setRetirementBalance(e.target.value)}
-                      className="field-boxed" />
+                    <label htmlFor="retirementBalance" className="lbl mb-1 block">Portfolio balance</label>
+                    <input id="retirementBalance" type="number" value={retirementBalance} onChange={e => setRetirementBalance(e.target.value)}
+                      className="field" />
                   </div>
                   <div>
-                    <label className="lbl mb-1 block">Withdrawal Rate %</label>
-                    <input type="number" value={retirementWithdrawal} onChange={e => setRetirementWithdrawal(e.target.value)}
-                      className="field-boxed" />
+                    <label htmlFor="retirementWithdrawal" className="lbl mb-1 block">Withdrawal rate %</label>
+                    <input id="retirementWithdrawal" type="number" value={retirementWithdrawal} onChange={e => setRetirementWithdrawal(e.target.value)}
+                      className="field" />
                   </div>
-                  <div className="border border-rule bg-band p-4 text-center">
-                    <p className="lbl mb-2">Monthly Income</p>
-                    <p className="fig text-2xl font-medium">{formatCurrency(retirementCalc.monthlyIncome)}</p>
+                  <div className="result">
+                    <p className="lbl mb-2">Monthly income</p>
+                    <p className="fig text-2xl font-semibold">{formatCurrency(retirementCalc.monthlyIncome)}</p>
                     <p className="lbl mt-1">{formatCurrency(retirementCalc.annualIncome)}/year</p>
                   </div>
                 </div>
               </CollapsibleTool>
 
               <CollapsibleTool
-                title="Income Tax Estimator"
-                icon={<Receipt className="w-5 h-5" />}
-                description="Estimate federal taxes"
+                title="Federal income tax"
+                description="Single filer, 2026 brackets. No credits, no state tax."
               >
                 <div className="space-y-4">
                   <div>
-                    <label className="lbl mb-1 block">Taxable Income</label>
-                    <input type="number" value={taxIncome} onChange={e => setTaxIncome(e.target.value)}
-                      className="field-boxed" />
+                    <label htmlFor="taxIncome" className="lbl mb-1 block">Income before the deduction</label>
+                    <input id="taxIncome" type="number" value={taxIncome} onChange={e => setTaxIncome(e.target.value)}
+                      className="field" />
                   </div>
                   <div>
-                    <label className="lbl mb-1 block">Standard Deduction</label>
-                    <input type="number" value={taxDeductions} onChange={e => setTaxDeductions(e.target.value)}
-                      className="field-boxed" />
+                    <label htmlFor="taxDeductions" className="lbl mb-1 block">Standard deduction</label>
+                    <input id="taxDeductions" type="number" value={taxDeductions} onChange={e => setTaxDeductions(e.target.value)}
+                      className="field" />
                   </div>
-                  <div className="border border-rule bg-band p-4 text-center">
-                    <p className="lbl mb-2">Est. Tax</p>
-                    <p className="fig text-2xl font-medium">{formatCurrency(taxCalc.tax)}</p>
-                    <p className="lbl mt-1">Effective Rate: {taxCalc.effectiveRate.toFixed(1)}%</p>
+                  <div className="result">
+                    <p className="lbl mb-2">Estimated tax</p>
+                    <p className="fig text-2xl font-semibold">{formatCurrency(taxCalc.tax)}</p>
+                    <p className="lbl mt-1">Effective rate: {taxCalc.effectiveRate.toFixed(1)}%</p>
                   </div>
-                </div>
-              </CollapsibleTool>
-
-              <CollapsibleTool title="Capital Gains Tax" icon={<Receipt className="w-5 h-5" />} description="Short-term vs long-term tax owed">
-                <div className="space-y-4">
-                  <div className="grid grid-cols-2 items-end gap-3">
-                    <div>
-                      <label className="lbl mb-1 block">Buy Price</label>
-                      <input type="number" value={cgBuy} onChange={e => setCgBuy(e.target.value)}
-                        className="field-boxed" />
-                    </div>
-                    <div>
-                      <label className="lbl mb-1 block">Sell Price</label>
-                      <input type="number" value={cgSell} onChange={e => setCgSell(e.target.value)}
-                        className="field-boxed" />
-                    </div>
-                  </div>
-                  <div>
-                    <label className="lbl mb-1 block">Annual Income</label>
-                    <input type="number" value={cgIncome} onChange={e => setCgIncome(e.target.value)}
-                      className="field-boxed" />
-                  </div>
-                  <div className="border border-rule bg-band p-3 text-center">
-                    <p className="lbl mb-1">Gain</p>
-                    <p className="fig text-lg font-medium">{formatCurrency(cgCalc.gain)}</p>
-                  </div>
-                  <div className="grid grid-cols-2 items-end gap-3">
-                    <div className="border border-rule bg-band p-3 text-center">
-                      <p className="lbl mb-1">Short-term ({cgCalc.stRate.toFixed(0)}%)</p>
-                      <p className="fig text-base font-medium text-stamp">{formatCurrency(cgCalc.stTax)}</p>
-                    </div>
-                    <div className="border border-rule bg-band p-3 text-center">
-                      <p className="lbl mb-1">Long-term ({cgCalc.ltRate.toFixed(0)}%)</p>
-                      <p className="fig text-base font-medium">{formatCurrency(cgCalc.ltTax)}</p>
-                    </div>
-                  </div>
-                  <p className="lbl text-center">Save {formatCurrency(cgCalc.savings)} by holding &gt;1 year</p>
                 </div>
               </CollapsibleTool>
 
               <CollapsibleTool
-                title="College Savings (529)"
-                icon={<TrendingUp className="w-5 h-5" />}
-                description="Plan for education costs"
+                title="Capital gains tax"
+                description="Selling before a year versus after. Single filer, 2026 rates, no state tax."
+              >
+                <div className="space-y-4">
+                  <div className="grid grid-cols-2 items-end gap-3">
+                    <div>
+                      <label htmlFor="cgBuy" className="lbl mb-1 block">Buy price</label>
+                      <input id="cgBuy" type="number" value={cgBuy} onChange={e => setCgBuy(e.target.value)}
+                        className="field" />
+                    </div>
+                    <div>
+                      <label htmlFor="cgSell" className="lbl mb-1 block">Sell price</label>
+                      <input id="cgSell" type="number" value={cgSell} onChange={e => setCgSell(e.target.value)}
+                        className="field" />
+                    </div>
+                  </div>
+                  <div>
+                    <label htmlFor="cgIncome" className="lbl mb-1 block">Taxable income</label>
+                    <input id="cgIncome" type="number" value={cgIncome} onChange={e => setCgIncome(e.target.value)}
+                      className="field" />
+                  </div>
+                  <div className="result">
+                    <p className="lbl mb-1">Gain</p>
+                    <p className="fig text-lg font-semibold">{formatCurrency(cgCalc.gain)}</p>
+                  </div>
+                  <div className="grid grid-cols-2 items-end gap-3">
+                    <div className="result">
+                      <p className="lbl mb-1">Short-term ({cgCalc.stRate.toFixed(0)}%)</p>
+                      <p className="fig text-base font-semibold text-cost">{formatCurrency(cgCalc.stTax)}</p>
+                    </div>
+                    <div className="result">
+                      <p className="lbl mb-1">Long-term ({cgCalc.ltRate.toFixed(0)}%)</p>
+                      <p className="fig text-base font-semibold">{formatCurrency(cgCalc.ltTax)}</p>
+                    </div>
+                  </div>
+                  <p className="lbl">Save {formatCurrency(cgCalc.savings)} by holding &gt;1 year</p>
+                </div>
+              </CollapsibleTool>
+
+              <CollapsibleTool
+                title="College savings (529)"
+                description="Assumes college costs rise 4% a year."
               >
                 <div className="space-y-4">
                   <div className="grid grid-cols-2 items-end gap-4">
                     <div>
-                      <label className="lbl mb-1 block">Est. Cost</label>
-                      <input type="number" value={collegeCost} onChange={e => setCollegeCost(e.target.value)}
-                        className="field-boxed" />
+                      <label htmlFor="collegeCost" className="lbl mb-1 block">Cost today</label>
+                      <input id="collegeCost" type="number" value={collegeCost} onChange={e => setCollegeCost(e.target.value)}
+                        className="field" />
                     </div>
                     <div>
-                      <label className="lbl mb-1 block">Years</label>
-                      <input type="number" value={collegeYears} onChange={e => setCollegeYears(e.target.value)}
-                        className="field-boxed" />
+                      <label htmlFor="collegeYears" className="lbl mb-1 block">Years</label>
+                      <input id="collegeYears" type="number" value={collegeYears} onChange={e => setCollegeYears(e.target.value)}
+                        className="field" />
                     </div>
                   </div>
                   <div className="grid grid-cols-2 items-end gap-4">
                     <div>
-                      <label className="lbl mb-1 block">Current</label>
-                      <input type="number" value={collegeSavings} onChange={e => setCollegeSavings(e.target.value)}
-                        className="field-boxed" />
+                      <label htmlFor="collegeSavings" className="lbl mb-1 block">Saved so far</label>
+                      <input id="collegeSavings" type="number" value={collegeSavings} onChange={e => setCollegeSavings(e.target.value)}
+                        className="field" />
                     </div>
                     <div>
-                      <label className="lbl mb-1 block">Monthly +</label>
-                      <input type="number" value={collegeMonthly} onChange={e => setCollegeMonthly(e.target.value)}
-                        className="field-boxed" />
+                      <label htmlFor="collegeMonthly" className="lbl mb-1 block">Monthly deposit</label>
+                      <input id="collegeMonthly" type="number" value={collegeMonthly} onChange={e => setCollegeMonthly(e.target.value)}
+                        className="field" />
                     </div>
                   </div>
                   <div>
-                    <label className="lbl mb-1 block">Return %</label>
-                    <input type="number" value={collegeReturn} onChange={e => setCollegeReturn(e.target.value)}
-                      className="field-boxed" />
+                    <label htmlFor="collegeReturn" className="lbl mb-1 block">Return %</label>
+                    <input id="collegeReturn" type="number" value={collegeReturn} onChange={e => setCollegeReturn(e.target.value)}
+                      className="field" />
                   </div>
-                  <div className="border border-rule bg-band p-4 text-center">
-                    <p className="lbl mb-2">Projected Value</p>
-                    <p className="fig text-2xl font-medium">{formatCurrency(collegeCalc.future)}</p>
+                  <div className="result">
+                    <p className="lbl mb-2">Projected value</p>
+                    <p className="fig text-2xl font-semibold">{formatCurrency(collegeCalc.future)}</p>
                     <p className="lbl mt-1">Gap: {formatCurrency(collegeCalc.gap)}</p>
                   </div>
                 </div>
               </CollapsibleTool>
             </div>
           </section>
-          {/* Section: Everyday Tools */}
-          <section id="everyday-tools" className="scroll-mt-20">
-            <div className="mb-6 flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1 border-t border-ink pt-4">
-              <h2 className="display-2">Everyday Tools</h2>
-              <a href="#tools-index" className="lbl hover:text-stamp">Back to index</a>
-            </div>
-            <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3 items-start">
+          <section id="everyday-tools" className="row scroll-mt-6">
+            <h2>Everyday</h2>
+            <div>
 
-              <CollapsibleTool title="Net Worth Calculator" icon={<DollarSign className="w-5 h-5" />} description="Assets minus liabilities">
+              <CollapsibleTool
+                title="Net worth"
+                description="What you own minus what you owe."
+              >
                 <div className="space-y-4">
                   <div>
-                    <label className="lbl mb-1 block">Total Assets</label>
-                    <input type="number" value={totalAssets} onChange={e => setTotalAssets(e.target.value)}
-                      className="field-boxed" />
+                    <label htmlFor="totalAssets" className="lbl mb-1 block">Total assets</label>
+                    <input id="totalAssets" type="number" value={totalAssets} onChange={e => setTotalAssets(e.target.value)}
+                      className="field" />
                   </div>
                   <div>
-                    <label className="lbl mb-1 block">Total Liabilities</label>
-                    <input type="number" value={totalLiabilities} onChange={e => setTotalLiabilities(e.target.value)}
-                      className="field-boxed" />
+                    <label htmlFor="totalLiabilities" className="lbl mb-1 block">Total liabilities</label>
+                    <input id="totalLiabilities" type="number" value={totalLiabilities} onChange={e => setTotalLiabilities(e.target.value)}
+                      className="field" />
                   </div>
-                  <div className="border border-rule bg-band p-4 text-center">
-                    <p className="lbl mb-2">Net Worth</p>
-                    <p className={`fig text-2xl font-medium ${(parseFloat(totalAssets) || 0) - (parseFloat(totalLiabilities) || 0) >= 0 ? '' : 'text-stamp'}`}>
+                  <div className="result">
+                    <p className="lbl mb-2">Net worth</p>
+                    <p className={`fig text-2xl font-semibold ${(parseFloat(totalAssets) || 0) - (parseFloat(totalLiabilities) || 0) >= 0 ? '' : 'text-cost'}`}>
                       {formatCurrency(netWorthCalc.netWorth)}
                     </p>
-                    <p className="lbl mt-1">Asset/Debt Ratio: {netWorthCalc.ratio}</p>
+                    <p className="lbl mt-1">Assets to debt: {netWorthCalc.ratio}</p>
                   </div>
                 </div>
               </CollapsibleTool>
 
-              <CollapsibleTool title="Savings Goal" icon={<PiggyBank className="w-5 h-5" />} description="How long to reach your target">
+              <CollapsibleTool
+                title="Savings goal"
+                description="How long until you get there."
+              >
                 <div className="space-y-4">
                   <div className="grid grid-cols-2 items-end gap-3">
                     <div>
-                      <label className="lbl mb-1 block">Target</label>
-                      <input type="number" value={goalTarget} onChange={e => setGoalTarget(e.target.value)}
-                        className="field-boxed" />
+                      <label htmlFor="goalTarget" className="lbl mb-1 block">Target</label>
+                      <input id="goalTarget" type="number" value={goalTarget} onChange={e => setGoalTarget(e.target.value)}
+                        className="field" />
                     </div>
                     <div>
-                      <label className="lbl mb-1 block">Current</label>
-                      <input type="number" value={goalCurrent} onChange={e => setGoalCurrent(e.target.value)}
-                        className="field-boxed" />
+                      <label htmlFor="goalCurrent" className="lbl mb-1 block">Saved so far</label>
+                      <input id="goalCurrent" type="number" value={goalCurrent} onChange={e => setGoalCurrent(e.target.value)}
+                        className="field" />
                     </div>
                   </div>
                   <div className="grid grid-cols-2 items-end gap-3">
                     <div>
-                      <label className="lbl mb-1 block">Monthly +</label>
-                      <input type="number" value={goalMonthly} onChange={e => setGoalMonthly(e.target.value)}
-                        className="field-boxed" />
+                      <label htmlFor="goalMonthly" className="lbl mb-1 block">Monthly deposit</label>
+                      <input id="goalMonthly" type="number" value={goalMonthly} onChange={e => setGoalMonthly(e.target.value)}
+                        className="field" />
                     </div>
                     <div>
-                      <label className="lbl mb-1 block">Rate %</label>
-                      <input type="number" value={goalRate} onChange={e => setGoalRate(e.target.value)}
-                        className="field-boxed" />
+                      <label htmlFor="goalRate" className="lbl mb-1 block">Return %</label>
+                      <input id="goalRate" type="number" value={goalRate} onChange={e => setGoalRate(e.target.value)}
+                        className="field" />
                     </div>
                   </div>
-                  <div className="border border-rule bg-band p-4 text-center">
-                    <p className="lbl mb-2">Time to Goal</p>
-                    <p className="fig text-2xl font-medium">{goalCalc.years} years</p>
+                  <div className="result">
+                    <p className="lbl mb-2">Time to goal</p>
+                    <p className="fig text-2xl font-semibold">{goalCalc.years} years</p>
                     <p className="lbl mt-1">{goalCalc.months} months total</p>
                   </div>
                 </div>
               </CollapsibleTool>
 
-              <CollapsibleTool title="Tip & Bill Split" icon={<Receipt className="w-5 h-5" />} description="Split bills between people">
+              <CollapsibleTool
+                title="Tip and bill split"
+                description="For the table that never has cash."
+              >
                 <div className="space-y-4">
                   <div>
-                    <label className="lbl mb-1 block">Bill Total</label>
-                    <input type="number" value={tipBill} onChange={e => setTipBill(e.target.value)}
-                      className="field-boxed" />
+                    <label htmlFor="tipBill" className="lbl mb-1 block">Bill total</label>
+                    <input id="tipBill" type="number" value={tipBill} onChange={e => setTipBill(e.target.value)}
+                      className="field" />
                   </div>
                   <div className="grid grid-cols-2 items-end gap-3">
                     <div>
-                      <label className="lbl mb-1 block">Tip %</label>
-                      <input type="number" value={tipPct} onChange={e => setTipPct(e.target.value)}
-                        className="field-boxed" />
+                      <label htmlFor="tipPct" className="lbl mb-1 block">Tip %</label>
+                      <input id="tipPct" type="number" value={tipPct} onChange={e => setTipPct(e.target.value)}
+                        className="field" />
                     </div>
                     <div>
-                      <label className="lbl mb-1 block">People</label>
-                      <input type="number" value={tipPeople} onChange={e => setTipPeople(e.target.value)}
-                        className="field-boxed" />
+                      <label htmlFor="tipPeople" className="lbl mb-1 block">People</label>
+                      <input id="tipPeople" type="number" value={tipPeople} onChange={e => setTipPeople(e.target.value)}
+                        className="field" />
                     </div>
                   </div>
                   <div className="grid grid-cols-2 items-end gap-3">
-                    <div className="border border-rule bg-band p-3 text-center">
-                      <p className="lbl mb-1">Per Person</p>
-                      <p className="fig text-lg font-medium">{formatCurrency(tipCalc.perPerson)}</p>
+                    <div className="result">
+                      <p className="lbl mb-1">Per person</p>
+                      <p className="fig text-lg font-semibold">{formatCurrency(tipCalc.perPerson)}</p>
                     </div>
-                    <div className="border border-rule bg-band p-3 text-center">
-                      <p className="lbl mb-1">Tip Total</p>
-                      <p className="fig text-lg font-medium">{formatCurrency(tipCalc.tip)}</p>
+                    <div className="result">
+                      <p className="lbl mb-1">Tip total</p>
+                      <p className="fig text-lg font-semibold">{formatCurrency(tipCalc.tip)}</p>
                     </div>
                   </div>
                 </div>
@@ -1614,95 +1550,93 @@ const ToolsPage: React.FC = () => {
 
 
               <CollapsibleTool
-                title="Unit Price Compare"
-                icon={<Receipt className="w-5 h-5" />}
-                description="Which size is actually cheaper"
+                title="Unit price comparison"
+                description="Whether the big one is actually cheaper."
               >
                 <div className="space-y-4">
                   <div className="grid grid-cols-2 items-end gap-4">
                     <div>
-                      <label className="lbl mb-1 block">A: Price</label>
-                      <input type="number" step="0.01" value={unitPriceA} onChange={e => setUnitPriceA(e.target.value)}
-                        className="field-boxed" />
+                      <label htmlFor="unitPriceA" className="lbl mb-1 block">A: price</label>
+                      <input id="unitPriceA" type="number" step="0.01" value={unitPriceA} onChange={e => setUnitPriceA(e.target.value)}
+                        className="field" />
                     </div>
                     <div>
-                      <label className="lbl mb-1 block">A: Units</label>
-                      <input type="number" value={unitSizeA} onChange={e => setUnitSizeA(e.target.value)}
-                        className="field-boxed" />
+                      <label htmlFor="unitSizeA" className="lbl mb-1 block">A: units</label>
+                      <input id="unitSizeA" type="number" value={unitSizeA} onChange={e => setUnitSizeA(e.target.value)}
+                        className="field" />
                     </div>
                   </div>
                   <div className="grid grid-cols-2 items-end gap-4">
                     <div>
-                      <label className="lbl mb-1 block">B: Price</label>
-                      <input type="number" step="0.01" value={unitPriceB} onChange={e => setUnitPriceB(e.target.value)}
-                        className="field-boxed" />
+                      <label htmlFor="unitPriceB" className="lbl mb-1 block">B: price</label>
+                      <input id="unitPriceB" type="number" step="0.01" value={unitPriceB} onChange={e => setUnitPriceB(e.target.value)}
+                        className="field" />
                     </div>
                     <div>
-                      <label className="lbl mb-1 block">B: Units</label>
-                      <input type="number" value={unitSizeB} onChange={e => setUnitSizeB(e.target.value)}
-                        className="field-boxed" />
+                      <label htmlFor="unitSizeB" className="lbl mb-1 block">B: units</label>
+                      <input id="unitSizeB" type="number" value={unitSizeB} onChange={e => setUnitSizeB(e.target.value)}
+                        className="field" />
                     </div>
                   </div>
                   <div className="grid grid-cols-2 items-end gap-3">
-                    <div className="border border-rule bg-band p-3 text-center">
-                      <p className="lbl mb-1">A Per Unit</p>
-                      <p className="fig text-lg font-medium">{formatCents(unitCalc.a)}</p>
+                    <div className="result">
+                      <p className="lbl mb-1">A per unit</p>
+                      <p className="fig text-lg font-semibold">{formatCents(unitCalc.a)}</p>
                     </div>
-                    <div className="border border-rule bg-band p-3 text-center">
-                      <p className="lbl mb-1">B Per Unit</p>
-                      <p className="fig text-lg font-medium">{formatCents(unitCalc.b)}</p>
+                    <div className="result">
+                      <p className="lbl mb-1">B per unit</p>
+                      <p className="fig text-lg font-semibold">{formatCents(unitCalc.b)}</p>
                     </div>
                   </div>
-                  <div className="border border-rule bg-band p-4 text-center">
+                  <div className="result">
                     <p className="lbl mb-2">Better buy</p>
-                    <p className="fig text-2xl font-medium">{unitCalc.cheaper}</p>
+                    <p className="fig text-2xl font-semibold">{unitCalc.cheaper}</p>
                     <p className="lbl mt-1">{unitCalc.gap.toFixed(1)}% cheaper per unit</p>
                   </div>
                 </div>
               </CollapsibleTool>
 
               <CollapsibleTool
-                title="Finance It or Save Up"
-                icon={<CreditCard className="w-5 h-5" />}
-                description="What paying over time really costs"
+                title="Finance it or save up"
+                description="What paying monthly adds to the price."
               >
                 <div className="space-y-4">
                   <div>
-                    <label className="lbl mb-1 block">Price</label>
-                    <input type="number" value={buyPrice} onChange={e => setBuyPrice(e.target.value)}
-                      className="field-boxed" />
+                    <label htmlFor="buyPrice" className="lbl mb-1 block">Price</label>
+                    <input id="buyPrice" type="number" value={buyPrice} onChange={e => setBuyPrice(e.target.value)}
+                      className="field" />
                   </div>
                   <div className="grid grid-cols-3 items-end gap-3">
                     <div>
-                      <label className="lbl mb-1 block">APR %</label>
-                      <input type="number" value={buyAPR} onChange={e => setBuyAPR(e.target.value)}
-                        className="field-boxed" />
+                      <label htmlFor="buyAPR" className="lbl mb-1 block">APR %</label>
+                      <input id="buyAPR" type="number" value={buyAPR} onChange={e => setBuyAPR(e.target.value)}
+                        className="field" />
                     </div>
                     <div>
-                      <label className="lbl mb-1 block">Months</label>
-                      <input type="number" value={buyTerm} onChange={e => setBuyTerm(e.target.value)}
-                        className="field-boxed" />
+                      <label htmlFor="buyTerm" className="lbl mb-1 block">Months</label>
+                      <input id="buyTerm" type="number" value={buyTerm} onChange={e => setBuyTerm(e.target.value)}
+                        className="field" />
                     </div>
                     <div>
-                      <label className="lbl mb-1 block">Save / Mo</label>
-                      <input type="number" value={buySave} onChange={e => setBuySave(e.target.value)}
-                        className="field-boxed" />
+                      <label htmlFor="buySave" className="lbl mb-1 block">Saved per month</label>
+                      <input id="buySave" type="number" value={buySave} onChange={e => setBuySave(e.target.value)}
+                        className="field" />
                     </div>
                   </div>
                   <div className="grid grid-cols-2 items-end gap-3">
-                    <div className="border border-rule bg-band p-3 text-center">
+                    <div className="result">
                       <p className="lbl mb-1">Payment</p>
-                      <p className="fig text-lg font-medium">{formatCurrency(buyCalc.payment)}</p>
+                      <p className="fig text-lg font-semibold">{formatCurrency(buyCalc.payment)}</p>
                     </div>
-                    <div className="border border-rule bg-band p-3 text-center">
+                    <div className="result">
                       <p className="lbl mb-1">Interest</p>
-                      <p className="fig text-lg font-medium text-stamp">{formatCurrency(buyCalc.interest)}</p>
+                      <p className="fig text-lg font-semibold text-cost">{formatCurrency(buyCalc.interest)}</p>
                     </div>
                   </div>
-                  <div className="border border-rule bg-band p-4 text-center">
+                  <div className="result">
                     <p className="lbl mb-2">Save up instead</p>
-                    <p className="fig text-2xl font-medium">
-                      {isFinite(buyCalc.monthsToSave) ? `${buyCalc.monthsToSave} months` : '—'}
+                    <p className="fig text-2xl font-semibold">
+                      {isFinite(buyCalc.monthsToSave) ? `${buyCalc.monthsToSave} months` : 'never'}
                     </p>
                     <p className="lbl mt-1">and keep {formatCurrency(buyCalc.interest)}</p>
                   </div>
@@ -1712,137 +1646,145 @@ const ToolsPage: React.FC = () => {
             </div>
           </section>
 
-          {/* Section: Investment Analysis */}
-          <section id="investment-analysis" className="scroll-mt-20">
-            <div className="mb-6 flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1 border-t border-ink pt-4">
-              <h2 className="display-2">Investment Analysis</h2>
-              <a href="#tools-index" className="lbl hover:text-stamp">Back to index</a>
-            </div>
-            <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3 items-start">
+          <section id="investment-analysis" className="row scroll-mt-6">
+            <h2>Checking an investment</h2>
+            <div>
 
-              <CollapsibleTool title="Dividend Income" icon={<TrendingUp className="w-5 h-5" />} description="Dividend yield & DRIP growth">
+              <CollapsibleTool
+                title="Dividend income"
+                description="Yearly payout, and what reinvesting it does."
+              >
                 <div className="space-y-4">
                   <div>
-                    <label className="lbl mb-1 block">Amount Invested</label>
-                    <input type="number" value={divInvested} onChange={e => setDivInvested(e.target.value)}
-                      className="field-boxed" />
+                    <label htmlFor="divInvested" className="lbl mb-1 block">Amount invested</label>
+                    <input id="divInvested" type="number" value={divInvested} onChange={e => setDivInvested(e.target.value)}
+                      className="field" />
                   </div>
                   <div className="grid grid-cols-2 items-end gap-3">
                     <div>
-                      <label className="lbl mb-1 block">Div Yield %</label>
-                      <input type="number" value={divYield} onChange={e => setDivYield(e.target.value)}
-                        className="field-boxed" />
+                      <label htmlFor="divYield" className="lbl mb-1 block">Dividend yield %</label>
+                      <input id="divYield" type="number" value={divYield} onChange={e => setDivYield(e.target.value)}
+                        className="field" />
                     </div>
                     <div>
-                      <label className="lbl mb-1 block">DRIP Years</label>
-                      <input type="number" value={divYears} onChange={e => setDivYears(e.target.value)}
-                        className="field-boxed" />
+                      <label htmlFor="divYears" className="lbl mb-1 block">Years</label>
+                      <input id="divYears" type="number" value={divYears} onChange={e => setDivYears(e.target.value)}
+                        className="field" />
                     </div>
                   </div>
                   <div className="grid grid-cols-2 items-end gap-3">
-                    <div className="border border-rule bg-band p-3 text-center">
-                      <p className="lbl mb-1">Monthly Income</p>
-                      <p className="fig text-lg font-medium">{formatCurrency(divCalc.monthlyDiv)}</p>
+                    <div className="result">
+                      <p className="lbl mb-1">Monthly income</p>
+                      <p className="fig text-lg font-semibold">{formatCurrency(divCalc.monthlyDiv)}</p>
                     </div>
-                    <div className="border border-rule bg-band p-3 text-center">
-                      <p className="lbl mb-1">DRIP Value</p>
-                      <p className="fig text-lg font-medium text-steel">{formatCurrency(divCalc.dripValue)}</p>
+                    <div className="result">
+                      <p className="lbl mb-1">Value if reinvested</p>
+                      <p className="fig text-lg font-semibold text-quiet">{formatCurrency(divCalc.dripValue)}</p>
                     </div>
                   </div>
                 </div>
               </CollapsibleTool>
 
-              <CollapsibleTool title="Dollar Cost Averaging" icon={<TrendingUp className="w-5 h-5" />} description="DCA strategy projected returns">
+              <CollapsibleTool
+                title="Dollar cost averaging"
+                description="The same amount every month at a steady return."
+              >
                 <div className="space-y-4">
                   <div className="grid grid-cols-2 items-end gap-3">
                     <div>
-                      <label className="lbl mb-1 block">Initial</label>
-                      <input type="number" value={dcaInitial} onChange={e => setDcaInitial(e.target.value)}
-                        className="field-boxed" />
+                      <label htmlFor="dcaInitial" className="lbl mb-1 block">Starting amount</label>
+                      <input id="dcaInitial" type="number" value={dcaInitial} onChange={e => setDcaInitial(e.target.value)}
+                        className="field" />
                     </div>
                     <div>
-                      <label className="lbl mb-1 block">Monthly</label>
-                      <input type="number" value={dcaMonthly} onChange={e => setDcaMonthly(e.target.value)}
-                        className="field-boxed" />
+                      <label htmlFor="dcaMonthly" className="lbl mb-1 block">Monthly amount</label>
+                      <input id="dcaMonthly" type="number" value={dcaMonthly} onChange={e => setDcaMonthly(e.target.value)}
+                        className="field" />
                     </div>
                   </div>
                   <div className="grid grid-cols-2 items-end gap-3">
                     <div>
-                      <label className="lbl mb-1 block">Years</label>
-                      <input type="number" value={dcaYears} onChange={e => setDcaYears(e.target.value)}
-                        className="field-boxed" />
+                      <label htmlFor="dcaYears" className="lbl mb-1 block">Years</label>
+                      <input id="dcaYears" type="number" value={dcaYears} onChange={e => setDcaYears(e.target.value)}
+                        className="field" />
                     </div>
                     <div>
-                      <label className="lbl mb-1 block">Return %</label>
-                      <input type="number" value={dcaReturn} onChange={e => setDcaReturn(e.target.value)}
-                        className="field-boxed" />
+                      <label htmlFor="dcaReturn" className="lbl mb-1 block">Return %</label>
+                      <input id="dcaReturn" type="number" value={dcaReturn} onChange={e => setDcaReturn(e.target.value)}
+                        className="field" />
                     </div>
                   </div>
-                  <div className="border border-rule bg-band p-4 text-center">
-                    <p className="lbl mb-2">Portfolio Value</p>
-                    <p className="fig text-2xl font-medium">{formatCurrency(dcaCalc.futureValue)}</p>
+                  <div className="result">
+                    <p className="lbl mb-2">Portfolio value</p>
+                    <p className="fig text-2xl font-semibold">{formatCurrency(dcaCalc.futureValue)}</p>
                     <p className="lbl mt-1">Gain: {formatCurrency(dcaCalc.gain)} on {formatCurrency(dcaCalc.totalContrib)} invested</p>
                   </div>
                 </div>
               </CollapsibleTool>
 
-              <CollapsibleTool title="CAGR Calculator" icon={<TrendingUp className="w-5 h-5" />} description="Compound annual growth rate">
+              <CollapsibleTool
+                title="CAGR"
+                description="Compound annual growth rate, from a start value and an end value."
+              >
                 <div className="space-y-4">
                   <div>
-                    <label className="lbl mb-1 block">Initial Value</label>
-                    <input type="number" value={cagrInitial} onChange={e => setCagrInitial(e.target.value)}
-                      className="field-boxed" />
+                    <label htmlFor="cagrInitial" className="lbl mb-1 block">Start value</label>
+                    <input id="cagrInitial" type="number" value={cagrInitial} onChange={e => setCagrInitial(e.target.value)}
+                      className="field" />
                   </div>
                   <div>
-                    <label className="lbl mb-1 block">Final Value</label>
-                    <input type="number" value={cagrFinal} onChange={e => setCagrFinal(e.target.value)}
-                      className="field-boxed" />
+                    <label htmlFor="cagrFinal" className="lbl mb-1 block">End value</label>
+                    <input id="cagrFinal" type="number" value={cagrFinal} onChange={e => setCagrFinal(e.target.value)}
+                      className="field" />
                   </div>
                   <div>
-                    <label className="lbl mb-1 block">Years</label>
-                    <input type="number" value={cagrYears} onChange={e => setCagrYears(e.target.value)}
-                      className="field-boxed" />
+                    <label htmlFor="cagrYears" className="lbl mb-1 block">Years</label>
+                    <input id="cagrYears" type="number" value={cagrYears} onChange={e => setCagrYears(e.target.value)}
+                      className="field" />
                   </div>
                   <div className="grid grid-cols-2 items-end gap-3">
-                    <div className="border border-rule bg-band p-3 text-center">
+                    <div className="result">
                       <p className="lbl mb-1">CAGR</p>
-                      <p className="fig text-lg font-medium">{cagrCalc.cagr.toFixed(2)}%</p>
+                      <p className="fig text-lg font-semibold">{cagrCalc.cagr.toFixed(2)}%</p>
                     </div>
-                    <div className="border border-rule bg-band p-3 text-center">
-                      <p className="lbl mb-1">Total Gain</p>
-                      <p className="fig text-lg font-medium">{formatCurrency(cagrCalc.gain)}</p>
+                    <div className="result">
+                      <p className="lbl mb-1">Total gain</p>
+                      <p className="fig text-lg font-semibold">{formatCurrency(cagrCalc.gain)}</p>
                     </div>
                   </div>
                 </div>
               </CollapsibleTool>
 
-              <CollapsibleTool title="Inflation Calculator" icon={<Calculator className="w-5 h-5" />} description="Purchasing power over time">
+              <CollapsibleTool
+                title="Inflation"
+                description="What an amount today is worth later."
+              >
                 <div className="space-y-4">
                   <div>
-                    <label className="lbl mb-1 block">Today's Amount</label>
-                    <input type="number" value={inflationAmount} onChange={e => setInflationAmount(e.target.value)}
-                      className="field-boxed" />
+                    <label htmlFor="inflationAmount" className="lbl mb-1 block">Today's amount</label>
+                    <input id="inflationAmount" type="number" value={inflationAmount} onChange={e => setInflationAmount(e.target.value)}
+                      className="field" />
                   </div>
                   <div className="grid grid-cols-2 items-end gap-3">
                     <div>
-                      <label className="lbl mb-1 block">Years</label>
-                      <input type="number" value={inflationYears} onChange={e => setInflationYears(e.target.value)}
-                        className="field-boxed" />
+                      <label htmlFor="inflationYears" className="lbl mb-1 block">Years</label>
+                      <input id="inflationYears" type="number" value={inflationYears} onChange={e => setInflationYears(e.target.value)}
+                        className="field" />
                     </div>
                     <div>
-                      <label className="lbl mb-1 block">Inflation %</label>
-                      <input type="number" value={inflationRate} onChange={e => setInflationRate(e.target.value)}
-                        className="field-boxed" />
+                      <label htmlFor="inflationRate" className="lbl mb-1 block">Inflation %</label>
+                      <input id="inflationRate" type="number" value={inflationRate} onChange={e => setInflationRate(e.target.value)}
+                        className="field" />
                     </div>
                   </div>
                   <div className="grid grid-cols-2 items-end gap-3">
-                    <div className="border border-rule bg-band p-3 text-center">
-                      <p className="lbl mb-1">Future Need</p>
-                      <p className="fig text-lg font-medium">{formatCurrency(inflationCalc.futureNeeded)}</p>
+                    <div className="result">
+                      <p className="lbl mb-1">Same purchase will cost</p>
+                      <p className="fig text-lg font-semibold">{formatCurrency(inflationCalc.futureNeeded)}</p>
                     </div>
-                    <div className="border border-rule bg-band p-3 text-center">
-                      <p className="lbl mb-1">Today's Power</p>
-                      <p className="fig text-lg font-medium text-stamp">{formatCurrency(inflationCalc.todayPower)}</p>
+                    <div className="result">
+                      <p className="lbl mb-1">Buying power by then</p>
+                      <p className="fig text-lg font-semibold text-cost">{formatCurrency(inflationCalc.todayPower)}</p>
                     </div>
                   </div>
                 </div>
@@ -1850,91 +1792,89 @@ const ToolsPage: React.FC = () => {
 
 
               <CollapsibleTool
-                title="Expense Ratio Drag"
-                icon={<Receipt className="w-5 h-5" />}
-                description="What a fund's fee costs you over time"
+                title="Expense ratio drag"
+                description="What a fund fee costs over the years. Usually more than people guess."
               >
                 <div className="space-y-4">
                   <div>
-                    <label className="lbl mb-1 block">Amount Invested</label>
-                    <input type="number" value={erAmount} onChange={e => setErAmount(e.target.value)}
-                      className="field-boxed" />
+                    <label htmlFor="erAmount" className="lbl mb-1 block">Amount invested</label>
+                    <input id="erAmount" type="number" value={erAmount} onChange={e => setErAmount(e.target.value)}
+                      className="field" />
                   </div>
                   <div className="grid grid-cols-3 items-end gap-3">
                     <div>
-                      <label className="lbl mb-1 block">Years</label>
-                      <input type="number" value={erYears} onChange={e => setErYears(e.target.value)}
-                        className="field-boxed" />
+                      <label htmlFor="erYears" className="lbl mb-1 block">Years</label>
+                      <input id="erYears" type="number" value={erYears} onChange={e => setErYears(e.target.value)}
+                        className="field" />
                     </div>
                     <div>
-                      <label className="lbl mb-1 block">Return %</label>
-                      <input type="number" value={erReturn} onChange={e => setErReturn(e.target.value)}
-                        className="field-boxed" />
+                      <label htmlFor="erReturn" className="lbl mb-1 block">Return %</label>
+                      <input id="erReturn" type="number" value={erReturn} onChange={e => setErReturn(e.target.value)}
+                        className="field" />
                     </div>
                     <div>
-                      <label className="lbl mb-1 block">Fee %</label>
-                      <input type="number" step="0.01" value={erRatio} onChange={e => setErRatio(e.target.value)}
-                        className="field-boxed" />
+                      <label htmlFor="erRatio" className="lbl mb-1 block">Fee %</label>
+                      <input id="erRatio" type="number" step="0.01" value={erRatio} onChange={e => setErRatio(e.target.value)}
+                        className="field" />
                     </div>
                   </div>
                   <div className="grid grid-cols-2 items-end gap-3">
-                    <div className="border border-rule bg-band p-3 text-center">
-                      <p className="lbl mb-1">With No Fee</p>
-                      <p className="fig text-lg font-medium">{formatCurrency(erCalc.gross)}</p>
+                    <div className="result">
+                      <p className="lbl mb-1">With no fee</p>
+                      <p className="fig text-lg font-semibold">{formatCurrency(erCalc.gross)}</p>
                     </div>
-                    <div className="border border-rule bg-band p-3 text-center">
-                      <p className="lbl mb-1">After Fees</p>
-                      <p className="fig text-lg font-medium">{formatCurrency(erCalc.net)}</p>
+                    <div className="result">
+                      <p className="lbl mb-1">After fees</p>
+                      <p className="fig text-lg font-semibold">{formatCurrency(erCalc.net)}</p>
                     </div>
                   </div>
-                  <div className="border border-rule bg-band p-4 text-center">
+                  <div className="result">
                     <p className="lbl mb-2">Paid to the fund</p>
-                    <p className="fig text-2xl font-medium text-stamp">{formatCurrency(erCalc.cost)}</p>
+                    <p className="fig text-2xl font-semibold text-cost">{formatCurrency(erCalc.cost)}</p>
                   </div>
                 </div>
               </CollapsibleTool>
 
               <CollapsibleTool
-                title="Return After Inflation"
-                icon={<TrendingUp className="w-5 h-5" />}
-                description="What the gain is worth in today's money"
+                title="Return after inflation"
+                description="The gain in today's money."
               >
                 <div className="space-y-4">
                   <div>
-                    <label className="lbl mb-1 block">Amount Invested</label>
-                    <input type="number" value={realAmount} onChange={e => setRealAmount(e.target.value)}
-                      className="field-boxed" />
+                    <label htmlFor="realAmount" className="lbl mb-1 block">Amount invested</label>
+                    <input id="realAmount" type="number" value={realAmount} onChange={e => setRealAmount(e.target.value)}
+                      className="field" />
                   </div>
                   <div className="grid grid-cols-3 items-end gap-3">
                     <div>
-                      <label className="lbl mb-1 block">Return %</label>
-                      <input type="number" value={realNominal} onChange={e => setRealNominal(e.target.value)}
-                        className="field-boxed" />
+                      <label htmlFor="realNominal" className="lbl mb-1 block">Return %</label>
+                      <input id="realNominal" type="number" value={realNominal} onChange={e => setRealNominal(e.target.value)}
+                        className="field" />
                     </div>
                     <div>
-                      <label className="lbl mb-1 block">Inflation %</label>
-                      <input type="number" value={realInflation} onChange={e => setRealInflation(e.target.value)}
-                        className="field-boxed" />
+                      <label htmlFor="realInflation" className="lbl mb-1 block">Inflation %</label>
+                      <input id="realInflation" type="number" value={realInflation} onChange={e => setRealInflation(e.target.value)}
+                        className="field" />
                     </div>
                     <div>
-                      <label className="lbl mb-1 block">Years</label>
-                      <input type="number" value={realYears} onChange={e => setRealYears(e.target.value)}
-                        className="field-boxed" />
+                      <label htmlFor="realYears" className="lbl mb-1 block">Years</label>
+                      <input id="realYears" type="number" value={realYears} onChange={e => setRealYears(e.target.value)}
+                        className="field" />
                     </div>
                   </div>
                   <div className="grid grid-cols-2 items-end gap-3">
-                    <div className="border border-rule bg-band p-3 text-center">
-                      <p className="lbl mb-1">On Paper</p>
-                      <p className="fig text-lg font-medium">{formatCurrency(realCalc.onPaper)}</p>
+                    <div className="result">
+                      <p className="lbl mb-1">On paper</p>
+                      <p className="fig text-lg font-semibold">{formatCurrency(realCalc.onPaper)}</p>
                     </div>
-                    <div className="border border-rule bg-band p-3 text-center">
-                      <p className="lbl mb-1">Real Rate</p>
-                      <p className="fig text-lg font-medium">{realCalc.realRate.toFixed(2)}%</p>
+                    <div className="result">
+                      <p className="lbl mb-1">Real return</p>
+                      <p className="fig text-lg font-semibold">{realCalc.realRate.toFixed(2)}%</p>
                     </div>
                   </div>
-                  <div className="border border-rule bg-band p-4 text-center">
+                  <div className="result">
                     <p className="lbl mb-2">In today's money</p>
-                    <p className="fig text-2xl font-medium">{formatCurrency(realCalc.inTodaysMoney)}</p>
+                    <p className="fig text-2xl font-semibold">{formatCurrency(realCalc.inTodaysMoney)}</p>
                   </div>
                 </div>
               </CollapsibleTool>
@@ -1942,25 +1882,24 @@ const ToolsPage: React.FC = () => {
             </div>
           </section>
 
-          {/* Section: Business & Salary */}
-          <section id="business-salary" className="scroll-mt-20">
-            <div className="mb-6 flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1 border-t border-ink pt-4">
-              <h2 className="display-2">Business & Salary</h2>
-              <a href="#tools-index" className="lbl hover:text-stamp">Back to index</a>
-            </div>
-            <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3 items-start">
+          <section id="business-salary" className="row scroll-mt-6">
+            <h2>Work and business</h2>
+            <div>
 
-              <CollapsibleTool title="Salary Converter" icon={<DollarSign className="w-5 h-5" />} description="Annual ↔ hourly ↔ monthly">
+              <CollapsibleTool
+                title="Salary converter"
+                description="Yearly to monthly, biweekly, weekly and hourly, before tax."
+              >
                 <div className="space-y-4">
                   <div>
-                    <label className="lbl mb-1 block">Annual Salary</label>
-                    <input type="number" value={salaryAnnual} onChange={e => setSalaryAnnual(e.target.value)}
-                      className="field-boxed" />
+                    <label htmlFor="salaryAnnual" className="lbl mb-1 block">Annual salary</label>
+                    <input id="salaryAnnual" type="number" value={salaryAnnual} onChange={e => setSalaryAnnual(e.target.value)}
+                      className="field" />
                   </div>
                   <div>
-                    <label className="lbl mb-1 block">Hours Per Week</label>
-                    <input type="number" value={salaryHours} onChange={e => setSalaryHours(e.target.value)}
-                      className="field-boxed" />
+                    <label htmlFor="salaryHours" className="lbl mb-1 block">Hours per week</label>
+                    <input id="salaryHours" type="number" value={salaryHours} onChange={e => setSalaryHours(e.target.value)}
+                      className="field" />
                   </div>
                   <div className="grid grid-cols-2 items-end gap-2">
                     {[
@@ -1969,70 +1908,76 @@ const ToolsPage: React.FC = () => {
                       { label: 'Weekly', val: salaryCalc.weekly },
                       { label: 'Hourly', val: salaryCalc.hourly },
                     ].map(({ label, val }) => (
-                      <div key={label} className="border border-rule bg-band p-3 text-center">
+                      <div key={label} className="result">
                         <p className="lbl mb-1">{label}</p>
-                        <p className="fig text-sm font-medium">{formatCurrency(val)}</p>
+                        <p className="fig text-sm font-semibold">{formatCurrency(val)}</p>
                       </div>
                     ))}
                   </div>
                 </div>
               </CollapsibleTool>
 
-              <CollapsibleTool title="Break-Even Analysis" icon={<TrendingUp className="w-5 h-5" />} description="When does your business profit?">
+              <CollapsibleTool
+                title="Break-even"
+                description="How many units you have to sell before you stop losing money."
+              >
                 <div className="space-y-4">
                   <div>
-                    <label className="lbl mb-1 block">Fixed Costs</label>
-                    <input type="number" value={beFixed} onChange={e => setBeFixed(e.target.value)}
-                      className="field-boxed" />
+                    <label htmlFor="beFixed" className="lbl mb-1 block">Fixed costs</label>
+                    <input id="beFixed" type="number" value={beFixed} onChange={e => setBeFixed(e.target.value)}
+                      className="field" />
                   </div>
                   <div className="grid grid-cols-2 items-end gap-3">
                     <div>
-                      <label className="lbl mb-1 block">Price/Unit</label>
-                      <input type="number" value={bePrice} onChange={e => setBePrice(e.target.value)}
-                        className="field-boxed" />
+                      <label htmlFor="bePrice" className="lbl mb-1 block">Price per unit</label>
+                      <input id="bePrice" type="number" value={bePrice} onChange={e => setBePrice(e.target.value)}
+                        className="field" />
                     </div>
                     <div>
-                      <label className="lbl mb-1 block">Variable/Unit</label>
-                      <input type="number" value={beVariable} onChange={e => setBeVariable(e.target.value)}
-                        className="field-boxed" />
+                      <label htmlFor="beVariable" className="lbl mb-1 block">Cost per unit</label>
+                      <input id="beVariable" type="number" value={beVariable} onChange={e => setBeVariable(e.target.value)}
+                        className="field" />
                     </div>
                   </div>
-                  <div className="border border-rule bg-band p-4 text-center">
-                    <p className="lbl mb-2">Break-Even Units</p>
-                    <p className="fig text-2xl font-medium">{isFinite(beCalc.units) ? beCalc.units.toLocaleString() : '∞'}</p>
-                    <p className="lbl mt-1">Revenue needed: {isFinite(beCalc.revenue) ? formatCurrency(beCalc.revenue) : '—'}</p>
+                  <div className="result">
+                    <p className="lbl mb-2">Break-even units</p>
+                    <p className="fig text-2xl font-semibold">{isFinite(beCalc.units) ? beCalc.units.toLocaleString() : '∞'}</p>
+                    <p className="lbl mt-1">Revenue needed: {isFinite(beCalc.revenue) ? formatCurrency(beCalc.revenue) : 'no amount is enough'}</p>
                   </div>
                 </div>
               </CollapsibleTool>
 
-              <CollapsibleTool title="Loan Comparison" icon={<CreditCard className="w-5 h-5" />} description="Compare two loan options side by side">
+              <CollapsibleTool
+                title="Loan comparison"
+                description="Two rates and terms on the same amount."
+              >
                 <div className="space-y-4">
                   <div>
-                    <label className="lbl mb-1 block">Loan Amount</label>
-                    <input type="number" value={loanAmt} onChange={e => setLoanAmt(e.target.value)}
-                      className="field-boxed" />
+                    <label htmlFor="loanAmt" className="lbl mb-1 block">Loan amount</label>
+                    <input id="loanAmt" type="number" value={loanAmt} onChange={e => setLoanAmt(e.target.value)}
+                      className="field" />
                   </div>
                   <div className="grid grid-cols-2 items-end gap-3">
                     <div>
                       <p className="lbl mb-2">Option A</p>
-                      <input type="number" value={loanRate1} onChange={e => setLoanRate1(e.target.value)} placeholder="Rate %" className="field-boxed" />
-                      <input type="number" value={loanTerm1} onChange={e => setLoanTerm1(e.target.value)} placeholder="Months" className="field-boxed" />
+                      <input aria-label="Option A rate %" type="number" value={loanRate1} onChange={e => setLoanRate1(e.target.value)} placeholder="Rate %" className="field" />
+                      <input aria-label="Option A months" type="number" value={loanTerm1} onChange={e => setLoanTerm1(e.target.value)} placeholder="Months" className="field" />
                     </div>
                     <div>
                       <p className="lbl mb-2">Option B</p>
-                      <input type="number" value={loanRate2} onChange={e => setLoanRate2(e.target.value)} placeholder="Rate %" className="field-boxed" />
-                      <input type="number" value={loanTerm2} onChange={e => setLoanTerm2(e.target.value)} placeholder="Months" className="field-boxed" />
+                      <input aria-label="Option B rate %" type="number" value={loanRate2} onChange={e => setLoanRate2(e.target.value)} placeholder="Rate %" className="field" />
+                      <input aria-label="Option B months" type="number" value={loanTerm2} onChange={e => setLoanTerm2(e.target.value)} placeholder="Months" className="field" />
                     </div>
                   </div>
                   <div className="grid grid-cols-2 items-end gap-3">
-                    <div className="border border-rule bg-band p-3 text-center">
-                      <p className="lbl mb-1">A Monthly</p>
-                      <p className="fig text-base font-medium">{formatCurrency(loanCompCalc.a.pmt)}</p>
+                    <div className="result">
+                      <p className="lbl mb-1">A monthly</p>
+                      <p className="fig text-base font-semibold">{formatCurrency(loanCompCalc.a.pmt)}</p>
                       <p className="lbl mt-1">Interest: {formatCurrency(loanCompCalc.a.interest)}</p>
                     </div>
-                    <div className="border border-rule bg-band p-3 text-center">
-                      <p className="lbl mb-1">B Monthly</p>
-                      <p className="fig text-base font-medium">{formatCurrency(loanCompCalc.b.pmt)}</p>
+                    <div className="result">
+                      <p className="lbl mb-1">B monthly</p>
+                      <p className="fig text-base font-semibold">{formatCurrency(loanCompCalc.b.pmt)}</p>
                       <p className="lbl mt-1">Interest: {formatCurrency(loanCompCalc.b.interest)}</p>
                     </div>
                   </div>
@@ -2041,48 +1986,47 @@ const ToolsPage: React.FC = () => {
 
 
               <CollapsibleTool
-                title="Freelance Hourly Rate"
-                icon={<Briefcase className="w-5 h-5" />}
-                description="What to charge to take home your target"
+                title="Freelance hourly rate"
+                description="What to charge to take home the number you want."
               >
                 <div className="space-y-4">
                   <div className="grid grid-cols-2 items-end gap-4">
                     <div>
-                      <label className="lbl mb-1 block">Take-Home Target</label>
-                      <input type="number" value={flTarget} onChange={e => setFlTarget(e.target.value)}
-                        className="field-boxed" />
+                      <label htmlFor="flTarget" className="lbl mb-1 block">Take-home target</label>
+                      <input id="flTarget" type="number" value={flTarget} onChange={e => setFlTarget(e.target.value)}
+                        className="field" />
                     </div>
                     <div>
-                      <label className="lbl mb-1 block">Yearly Expenses</label>
-                      <input type="number" value={flExpenses} onChange={e => setFlExpenses(e.target.value)}
-                        className="field-boxed" />
+                      <label htmlFor="flExpenses" className="lbl mb-1 block">Yearly expenses</label>
+                      <input id="flExpenses" type="number" value={flExpenses} onChange={e => setFlExpenses(e.target.value)}
+                        className="field" />
                     </div>
                   </div>
                   <div className="grid grid-cols-3 items-end gap-3">
                     <div>
-                      <label className="lbl mb-1 block">Tax %</label>
-                      <input type="number" value={flTaxRate} onChange={e => setFlTaxRate(e.target.value)}
-                        className="field-boxed" />
+                      <label htmlFor="flTaxRate" className="lbl mb-1 block">Tax %</label>
+                      <input id="flTaxRate" type="number" value={flTaxRate} onChange={e => setFlTaxRate(e.target.value)}
+                        className="field" />
                     </div>
                     <div>
-                      <label className="lbl mb-1 block">Weeks</label>
-                      <input type="number" value={flWeeks} onChange={e => setFlWeeks(e.target.value)}
-                        className="field-boxed" />
+                      <label htmlFor="flWeeks" className="lbl mb-1 block">Weeks a year</label>
+                      <input id="flWeeks" type="number" value={flWeeks} onChange={e => setFlWeeks(e.target.value)}
+                        className="field" />
                     </div>
                     <div>
-                      <label className="lbl mb-1 block">Billable Hrs</label>
-                      <input type="number" value={flHours} onChange={e => setFlHours(e.target.value)}
-                        className="field-boxed" />
+                      <label htmlFor="flHours" className="lbl mb-1 block">Billable hours a week</label>
+                      <input id="flHours" type="number" value={flHours} onChange={e => setFlHours(e.target.value)}
+                        className="field" />
                     </div>
                   </div>
-                  <div className="border border-rule bg-band p-4 text-center">
-                    <p className="lbl mb-2">Charge Per Hour</p>
-                    <p className="fig text-2xl font-medium">{formatCents(flCalc.rate)}</p>
+                  <div className="result">
+                    <p className="lbl mb-2">Charge per hour</p>
+                    <p className="fig text-2xl font-semibold">{formatCents(flCalc.rate)}</p>
                     <p className="lbl mt-1">{flCalc.billable.toLocaleString()} billable hours a year</p>
                   </div>
-                  <div className="border border-rule bg-band p-3 text-center">
-                    <p className="lbl mb-1">Must invoice</p>
-                    <p className="fig text-lg font-medium">{formatCurrency(flCalc.grossNeeded)}</p>
+                  <div className="result">
+                    <p className="lbl mb-1">You need to invoice</p>
+                    <p className="fig text-lg font-semibold">{formatCurrency(flCalc.grossNeeded)}</p>
                   </div>
                 </div>
               </CollapsibleTool>

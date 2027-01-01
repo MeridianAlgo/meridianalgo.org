@@ -4,6 +4,39 @@ All notable changes to meridianalgo.org are documented here.
 
 ---
 
+## [v6.0.0] - 2027-01-01
+
+Redesign. The ledger-paper look is gone. Plain white pages, plainer writing.
+
+### Changed
+- White background everywhere, black text, blue links, one typeface (Libre Franklin)
+- Home page: the worksheet card is now a sentence with numbers you can edit, followed by
+  links to all 37 calculators and the latest newsletter issue
+- Copy rewritten on every page. Slogans, sets of three, numbered rows, uppercase labels
+  and closing calls to action are out
+- Calculators open from a link, e.g. `/tools#rent-vs-buy`, and their descriptions say
+  what each one assumes
+- Repositories are grouped by kind instead of filtered
+- Newsletter topics are a dropdown; the PDF reader fills the window
+- Footer is one paragraph. The 404 page has the normal header and footer
+- New link-preview image
+
+### Fixed
+- Calculator inputs have real labels for screen readers, and collapsed calculators can no
+  longer be tabbed into
+- Newsletter covers on the home page were broken since v5.1.0; they're gone
+- The income tax and capital gains calculators used 2023 and 2024 figures. They now use
+  tax year 2026 and say so. The IRA and HSA defaults match the 2026 limits
+- Canonical, link-preview, robots and sitemap addresses pointed at meridianalgo.com, which
+  is down. They use meridianalgo.org, and the sitemap drops three pages that don't exist
+- Links to TickerAtlas (was No-Ticker-Left-Behind) and LiteLayer, which both moved
+- The site no longer claims the newsletter comes out every week
+
+### Removed
+- `lucide-react`
+
+---
+
 ## [v5.1.0] - 2026-07-28
 
 Newsletters moved out of this repo.

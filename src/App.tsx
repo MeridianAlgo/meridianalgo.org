@@ -16,11 +16,12 @@ const NotFound = lazy(() => import('./pages/NotFound'));
 const ToolsPage = lazy(() => import('./pages/ToolsPage'));
 
 function ScrollToTop() {
-  const { pathname } = useLocation();
+  const { pathname, hash } = useLocation();
 
   useEffect(() => {
-    window.scrollTo(0, 0);
-  }, [pathname]);
+    // Links like /tools#rent-vs-buy scroll themselves (see CollapsibleTool).
+    if (!hash) window.scrollTo(0, 0);
+  }, [pathname, hash]);
 
   return null;
 }
@@ -32,7 +33,7 @@ function App() {
         <SkipToContent />
         <ScrollToTop />
         <Suspense fallback={
-          <div className="flex min-h-dvh items-center justify-center">
+          <div className="page pt-10">
             <LoadingSpinner />
           </div>
         }>
@@ -46,10 +47,8 @@ function App() {
               <Route path="newsletters" element={<Newsletters />} />
               <Route path="partnerships" element={<Partnerships />} />
               <Route path="contact" element={<Contact />} />
+              <Route path="*" element={<NotFound />} />
             </Route>
-
-            {/* 404 page */}
-            <Route path="*" element={<NotFound />} />
           </Routes>
         </Suspense>
       </Router>
